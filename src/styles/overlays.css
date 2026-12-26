@@ -1,0 +1,148 @@
+dialog,
+.dropdown,
+.toasts > div,
+.tip {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius-lg);
+}
+dialog {
+  margin: auto;
+  max-width: 94vw;
+  max-height: 92dvh;
+}
+dialog::backdrop {
+  background: #05071175;
+}
+.modal {
+  padding: 20px;
+  min-width: min(445px, 90vw);
+}
+.modal h3 {
+  font-size: 17px;
+  margin-bottom: 12px;
+  letter-spacing: -0.2px;
+}
+.modal p {
+  line-height: 1.65;
+  color: var(--secondary);
+  max-width: 600px;
+}
+.shell button.destructive {
+  background: #ba272e;
+}
+.shell button.destructive:enabled:hover {
+  background: #a01f26;
+  color: white;
+}
+.palette {
+  margin: 10dvh auto 0;
+  width: min(600px, 94vw);
+  max-height: 84dvh;
+}
+.palette .modal {
+  padding: 12px;
+}
+.palette h3 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.palette input[placeholder] {
+  height: 38px;
+  padding: 8px 12px;
+}
+.results {
+  margin: 8px 0;
+  max-height: 48dvh;
+  overflow: auto;
+}
+.results .row,
+.dropdown button {
+  padding: 6px 10px;
+  min-height: 31px;
+}
+.category,
+.hints {
+  color: var(--muted);
+  font-size: 11px;
+}
+.hints {
+  border-top: 1px solid var(--line);
+  padding: 10px 5px 0;
+}
+.dropdown {
+  position: fixed;
+  z-index: 50;
+  padding: 5px;
+  width: min(254px, 95vw);
+  max-height: 95dvh;
+  overflow: auto;
+}
+.dropdown button:focus-visible,
+.dropdown button:enabled:hover {
+  background: var(--selected);
+}
+.dropdown .danger {
+  color: var(--color-error);
+}
+.dropdown .split:not(:first-child) {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.dropdown svg,
+.results svg:not(.fileIcon) {
+  color: var(--muted);
+}
+.dropdown .danger svg {
+  color: inherit;
+}
+.toasts {
+  position: fixed;
+  bottom: 40px;
+  right: 12px;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+.toasts > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: min(410px, 93vw);
+  padding: 9px 12px;
+  pointer-events: auto;
+  font-size: 12.5px;
+}
+.toasts span {
+  overflow-wrap: anywhere;
+}
+.toasts button {
+  padding: 4px;
+}
+.toasts > div > svg {
+  width: 17px;
+  color: var(--color-info);
+}
+.toasts .success > svg {
+  color: var(--color-success);
+}
+.toasts .warning > svg {
+  color: var(--color-warning);
+}
+.toasts .error > svg {
+  color: var(--color-error);
+}
+.tip {
+  position: fixed;
+  z-index: 70;
+  max-width: min(340px, 92vw);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  padding: 5px 9px;
+  background: var(--raised);
+  pointer-events: none;
+  white-space: pre-wrap;
+}

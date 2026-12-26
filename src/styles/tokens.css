@@ -1,0 +1,56 @@
+:root {
+  --font-ui: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-code: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --titlebar-height: 48px;
+  --activitybar-width: 48px;
+  --sidebar-width: 260px;
+  --editor-tabs-height: 38px;
+  --breadcrumbs-height: 28px;
+  --statusbar-height: 28px;
+  --explorer-row-height: 28px;
+  font: 13px var(--font-ui);
+  background: #0d0f14;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    background: #f5f6fa;
+  }
+}
+[data-theme='dark'] {
+  --mark: #c4b5fd;
+  --yellow: #ebcc63;
+  --orange: #f09165;
+  --blue: #66adff;
+  --color-text-muted: #98a3b9;
+  --shadow: 0 12px 36px #0006;
+}
+[data-theme='light'] {
+  --mark: #5635ac;
+  --yellow: #856000;
+  --orange: #ac4312;
+  --blue: #246abf;
+  --shadow: 0 10px 28px #24305a24;
+}
+.shell {
+  --fg: var(--color-text);
+  --secondary: var(--color-text-secondary);
+  --muted: var(--color-text-muted);
+  --accent: var(--color-accent-text);
+  --line: var(--color-border);
+  --surface: var(--color-surface);
+  --hover: var(--color-hover);
+  --selected: var(--color-selection);
+  --raised: var(--color-surface-raised);
+  --radius: var(--radius-md);
+}

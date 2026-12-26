@@ -1,0 +1,331 @@
+aside {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-sidebar);
+  position: relative;
+  width: var(--sidebar-width);
+  max-width: 47vw;
+  border-right: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+  color: var(--secondary);
+}
+.resizeBar {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 4px;
+  touch-action: none;
+  cursor: ew-resize;
+  z-index: 4;
+}
+.resizeBar:hover {
+  background: var(--color-accent);
+}
+h2 {
+  display: flex;
+  flex: none;
+  height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
+  text-transform: uppercase;
+  color: var(--fg);
+  font-size: 11px;
+  letter-spacing: 0.65px;
+  font-weight: 650;
+}
+h2 button,
+.filters button {
+  color: var(--muted);
+  padding: 5px;
+}
+.selector {
+  justify-content: flex-start;
+  padding: 0 12px;
+  height: 40px;
+  margin: 0 10px;
+  background: var(--surface);
+  color: var(--fg);
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  flex: none;
+  font-weight: 500;
+}
+.selector svg:first-child,
+.folderOpen {
+  color: var(--accent);
+}
+.selector svg:last-child {
+  color: var(--muted);
+}
+.filesTitle {
+  color: var(--secondary);
+  font-weight: 550;
+  margin-top: 5px;
+}
+.empty {
+  padding: 5px 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.empty button {
+  margin-top: 14px;
+  color: var(--fg);
+}
+[role='tree'],
+.searchPanel,
+.prefs {
+  overflow: auto;
+  min-height: 0;
+  padding-bottom: 18px;
+}
+[role='tree'] {
+  padding-inline: 3px 7px;
+}
+.branch {
+  position: relative;
+}
+.branch:before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: var(--indent);
+  height: 100%;
+  border-left: 1px solid var(--line);
+}
+.row {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  min-height: var(--explorer-row-height);
+  padding: 3px 6px;
+  gap: 7px;
+  border-radius: var(--radius-sm);
+}
+[role='treeitem'] svg:not(.fileIcon, .folderOpen) {
+  color: var(--muted);
+}
+[role='treeitem'] svg:first-child:not(.fileIcon) {
+  width: 13px;
+}
+.row[aria-selected='true'],
+.results .row.active {
+  background: var(--selected);
+  color: var(--fg);
+}
+[role='treeitem'].active {
+  color: var(--accent);
+  font-weight: 600;
+}
+[role='treeitem'].active:after {
+  content: '';
+  margin-left: auto;
+  background: var(--accent);
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  flex: none;
+}
+.rootrow {
+  color: var(--fg);
+  font-weight: 550;
+}
+.fileIcon.yellow {
+  color: var(--yellow);
+}
+.fileIcon.orange {
+  color: var(--orange);
+}
+.fileIcon.amber {
+  color: var(--color-warning);
+}
+.fileIcon.blue {
+  color: var(--blue);
+}
+.fileIcon.sky {
+  color: var(--color-secondary);
+}
+.fileIcon.violet {
+  color: var(--accent);
+}
+.fileIcon.red {
+  color: var(--color-error);
+}
+.fileIcon.teal {
+  color: var(--color-success);
+}
+.fileIcon.muted {
+  color: var(--muted);
+}
+input:not(.monaco-editor *, [type='checkbox']),
+select:not(.monaco-editor *) {
+  min-width: 0;
+  background: var(--color-input);
+  border: 1px solid var(--color-border-strong);
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  color: var(--fg);
+}
+input::placeholder {
+  color: var(--muted);
+}
+[role='tree'] input {
+  width: 100%;
+}
+.searchPanel,
+.prefs {
+  padding-inline: 13px;
+}
+.inputRow,
+.filters,
+details summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.inputRow {
+  position: relative;
+}
+.inputRow > svg,
+.inputRow > button {
+  position: absolute;
+  left: 8px;
+  color: var(--muted);
+}
+.inputRow > button {
+  left: auto;
+  right: 0;
+}
+.inputRow input[placeholder] {
+  padding-inline: 28px;
+  width: 100%;
+}
+.filters {
+  margin: 8px 0;
+  gap: 2px;
+}
+.filters small {
+  margin-left: auto;
+  text-align: right;
+}
+details summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 500;
+  color: var(--fg);
+}
+details summary:before {
+  content: '›';
+  color: var(--muted);
+}
+details[open] summary:before {
+  transform: rotate(90deg);
+}
+details summary small {
+  margin-left: auto;
+}
+.preview {
+  font: 12px var(--font-code);
+}
+mark {
+  background: var(--selected);
+  color: var(--mark);
+  font-weight: 600;
+}
+.prefs h2 {
+  font-size: 19px;
+  text-transform: none;
+  letter-spacing: -0.4px;
+  padding: 0;
+  font-weight: 600;
+}
+h3 {
+  display: flex;
+  align-items: center;
+  color: var(--fg);
+  font-weight: 600;
+  gap: 8px;
+}
+.prefs h3 {
+  font-size: 14px;
+  margin: 14px 0 7px;
+}
+.prefs section {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.prefs label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.prefs select,
+.prefs input:not([type='checkbox'], [type='number']) {
+  width: 100%;
+}
+.prefs input[type='number'] {
+  width: 80px;
+}
+.prefs input[type='checkbox'] {
+  appearance: none;
+  width: 30px;
+  height: 17px;
+  border-radius: 12px;
+  background: var(--color-border-strong);
+  cursor: pointer;
+  padding: 3px;
+}
+.prefs input[type='checkbox']::after {
+  display: block;
+  content: '';
+  background: white;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.prefs input[type='checkbox']:checked {
+  background: var(--color-accent-strong);
+}
+.prefs input[type='checkbox']:checked::after {
+  transform: translateX(13px);
+}
+.prefs p {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.prefs .recent small {
+  display: none;
+}
+@media (max-width: 610px) {
+  aside {
+    position: absolute;
+    left: var(--activitybar-width);
+    top: var(--titlebar-height);
+    bottom: var(--statusbar-height);
+    z-index: 7;
+    max-width: calc(100vw - 75px);
+    box-shadow: var(--shadow);
+  }
+  .resizeBar {
+    display: none;
+  }
+  .filesTitle {
+    padding-inline: 8px;
+  }
+  .filesTitle button {
+    padding: 4px;
+  }
+}
+
+[role='treeitem'] > .fileIcon {
+  margin-left: 20px;
+}
+[role='treeitem']:not(.rootrow) {
+  gap: 6px;
+}
