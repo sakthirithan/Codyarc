@@ -10,3 +10,26 @@ $dev = Join-Path $env:LOCALAPPDATA 'CodyArc\development'
 Open [CodyArc](http://127.0.0.1:4100). Use the Create account button, enter a test email address and request a code. Open the [test inbox](http://127.0.0.1:18025/), copy the newest code, finish registration and sign in. Use test credentials only. The inbox is shared by local users and stores codes in memory for development. This confirms the development flow without verifying real mailbox ownership. The local host binds only to loopback, uses HTTP and a private development database on port 55479. Never forward its ports or publish this configuration. Keep the generated password file and database private.
 
 The account session expires after seven days. Signing out clears the session on the server. Sign out everywhere revokes the account's other sessions as well. Local folder access remains optional.
+
+## Editing a project
+
+After signing in, enter a project name and choose **Create**. Use **New File** or **New Folder** in Explorer. Save with Ctrl+S or wait for Auto Save. The footer identifies server and local workspaces. Open **Projects** to find a saved project or sign out. Use **File → Close Folder** before renaming or permanently deleting the current project.
+
+To verify persistence, sign in from another browser profile on the same machine and open the same project. Save a change, then refresh the first editor. Compare both versions and reload or confirm an overwrite. Choose **File → Export Workspace ZIP** to review exclusions and download the saved snapshot. Excluded files and unsaved edits are omitted. No local folder is automatically uploaded.
+
+The server stores private text projects only. Limits are 25 workspaces per account, 1,000 entries and 10 MiB per workspace, and 1 MiB per file. The database and browser drafts are unencrypted at rest. Browser recovery keys include the account and workspace IDs. A trusted browser profile is required. Session revocation blocks subsequent server access but does not erase text already loaded by other clients. Do not use shared browsers for sensitive projects. Server reads and writes require connectivity.
+
+## Running in the background
+
+For a background launch, stop only the CodyArc process that owns the loopback listener before restarting. Confirm the displayed command is the local host for this repository.
+
+```powershell
+$listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 4100 -State Listen
+$site = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
+$site | Select-Object ProcessId, CommandLine
+if ($site.Name -eq 'node.exe' -and $site.CommandLine -like '*node.exe" apps/api/local.mjs') {
+  Stop-Process -Id $site.ProcessId
+}
+```
+
+Restart with the launcher from the repository root. PostgreSQL data persists across restarts. The website uses port 4100, the local SMTP receiver uses 11025 and its temporary code viewer uses 18025. The default guest-only build and the account-enabled website both use the root dist directory. Restart the website with a full build after testing a different configuration.
