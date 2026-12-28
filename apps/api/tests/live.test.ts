@@ -21,7 +21,7 @@ async function instance(port = 0) {
   const env = await fixture(origin)
   site.use(express.static('../../dist'))
   site.use(env.app)
-  const stop = live(server, env.db, origin)
+  const stop = live(server, env.db, origin, env.config.DATABASE_URL)
   return {
     origin,
     db: env.db,
@@ -111,6 +111,9 @@ test(
       await page.keyboard.insertText(value)
     }
     await expect(status(p)).toContainText('Bea')
+    await expect(status(p)).toContainText('Cam', { timeout: 10000 })
+    await p.getByRole('button', { name: 'Follow Cam' }).click()
+    await p.getByRole('button', { name: 'Stop following Cam' }).click()
     await expect(status(v)).toContainText('View only')
     await append(v, 'no')
     await expect(lines(v)).toHaveText('base')

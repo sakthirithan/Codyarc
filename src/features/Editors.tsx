@@ -108,10 +108,18 @@ export function Editors({ bright }: { bright: boolean }) {
                 : 'Shared document'}
           </span>
           {d.shared.peers.map((p) => (
-            <span key={p.id} className={'peerTag' + (parseInt(p.id.slice(0, 4), 16) % 6)}>
+            <button
+              key={p.id}
+              aria-pressed={d.shared?.following === p.id}
+              title={(d.shared?.following === p.id ? 'Stop following ' : 'Follow ') + p.name}
+              aria-label={(d.shared?.following === p.id ? 'Stop following ' : 'Follow ') + p.name}
+              onClick={() => d.shared?.follow(p.id)}
+              className={'peerTag' + (parseInt(p.id.slice(0, 4), 16) % 6)}
+            >
+              <b className="peerAvatar">{Array.from(p.name)[0]?.toUpperCase()}</b>
               {p.name}
               {p.idle ? ' · idle' : ''}
-            </span>
+            </button>
           ))}
         </div>
       )}

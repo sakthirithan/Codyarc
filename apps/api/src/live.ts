@@ -1,3 +1,4 @@
+import { presence } from './presence.js'
 import type { Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
@@ -39,9 +40,13 @@ type Peer = {
   wake: () => void
   socket: WebSocket
 }
-export function live(server: Server, db: Database, origin: string) {
+export function live(server: Server, db: Database, origin: string, url: string) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1600000, perMessageDeflate: false })
   const peers = new Set<Peer>()
+  const bus = presence(url, (e) => {
+    for (const peer of peers)
+      if (peer.binding?.workspace === e.workspace && peer.binding.file === e.file) peer.wake()
+  })
   server.on('upgrade', (req, socket, head) => {
     const key = sessionKey(req.headers.cookie, origin)
     if (
@@ -59,6 +64,8 @@ export function live(server: Server, db: Database, origin: string) {
         vector: Buffer | undefined,
         queue = Promise.resolve(),
         waiting = 0
+      let lastBroadcast = 0,
+        signature = ''
       let windowStart = Date.now(),
         frames = 0,
         alive = true,
@@ -76,6 +83,27 @@ export function live(server: Server, db: Database, origin: string) {
         active: false,
         last: Date.now(),
         wake: () => enqueue(),
+      }
+      function announce(rev: number, active: boolean, force = false) {
+        if (!peer.binding || !peer.name) return
+        const { file, workspace } = peer.binding
+        const message = {
+          file,
+          workspace,
+          id: peer.id,
+          name: peer.name,
+          head: peer.head,
+          anchor: peer.anchor,
+          idle: Date.now() - peer.last > 60000,
+          active,
+          revision: rev,
+        }
+        const current = JSON.stringify(message)
+        if (force || signature !== current || Date.now() - lastBroadcast > 2500) {
+          signature = current
+          lastBroadcast = Date.now()
+          bus.send(message)
+        }
       }
       peers.add(peer)
       const deadline = setTimeout(() => {
@@ -133,6 +161,8 @@ export function live(server: Server, db: Database, origin: string) {
             head: p.head,
             idle: Date.now() - p.last > 60000,
           }))
+        announce(info.revision, peer.active, changed)
+        cursors.push(...bus.others(b.workspace, b.file))
         const presence = JSON.stringify(cursors)
         if (
           patch ||
@@ -189,6 +219,7 @@ export function live(server: Server, db: Database, origin: string) {
       }, 20000)
       const poll = setInterval(() => enqueue(), 1000)
       ws.on('close', () => {
+        announce(Math.max(0, revision), false, true)
         peers.delete(peer)
         clearTimeout(deadline)
         clearInterval(heartbeat)
@@ -198,6 +229,7 @@ export function live(server: Server, db: Database, origin: string) {
   })
   return () => {
     for (const peer of peers) peer.socket.terminate()
+    bus.stop()
     wss.close()
   }
 }

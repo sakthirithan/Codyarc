@@ -570,3 +570,15 @@ h1 {
 .peerTag5 {
   border-left: 3px solid #14b8a6;
 }
+
+.sharedBar button[aria-pressed='true'] {
+  outline: 1px solid var(--color-accent-text);
+}
+.sharedBar .peerAvatar {
+  border-radius: 50%;
+  background: var(--color-active);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}

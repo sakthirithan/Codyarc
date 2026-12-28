@@ -47,6 +47,12 @@ export class SharedDoc {
   role = 'viewer'
   status = 'Connecting'
   peers: Peer[] = []
+  following?: string
+  follow(id: string) {
+    this.following = this.following === id ? undefined : id
+    this.mark()
+    update()
+  }
   get locked() {
     return (
       !this.initialized ||
@@ -290,6 +296,10 @@ export class SharedDoc {
   private mark() {
     if (this.d.model.isDisposed()) return
     const model = this.d.model
+    const focus = this.peers.find((p) => p.id === this.following)
+    if (!focus) this.following = undefined
+    else if (editor?.getModel() === model)
+      editor.revealPositionInCenterIfOutsideViewport(model.getPositionAt(focus.head))
     this.decorations = model.deltaDecorations(
       this.decorations,
       this.peers.flatMap((p) => {
