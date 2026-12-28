@@ -17,7 +17,9 @@ export default defineConfig({
   ],
   server: {
     proxy:
-      process.env.VITE_EMAIL_REGISTRATION === '1' ? { '/api/v1': 'http://127.0.0.1:4100' } : undefined,
+      process.env.VITE_EMAIL_REGISTRATION === '1'
+        ? { '/api/v1': { target: 'http://127.0.0.1:4100', ws: true } }
+        : undefined,
   },
   worker: { format: 'es' },
   build: { chunkSizeWarningLimit: 6000 },

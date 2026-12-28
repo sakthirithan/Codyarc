@@ -1,5 +1,6 @@
 export type Entry = { path: string; dir: boolean }
 export type Disk = {
+  collaboration?: { project: string; user: string }
   version?: { id: string; revision: number }
   value: string
   bom: boolean

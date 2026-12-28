@@ -1,3 +1,4 @@
+import { SharedDoc } from './live'
 import { create } from 'zustand'
 import { recoveryFile, download } from './recovery'
 import { m } from './monaco'
@@ -40,6 +41,7 @@ export async function drafts() {
     .map((k) => k.slice(prefix().length))
 }
 export class Doc {
+  shared?: SharedDoc
   model: m.editor.ITextModel
   view?: m.editor.ICodeEditorViewState | null
   status: 'saved' | 'unsaved' | 'error' | 'saving' | 'conflict' = 'saved'
@@ -50,6 +52,7 @@ export class Doc {
     return this.baseline.bom
   }
   get modified() {
+    if (this.shared) return this.shared.pending
     return dirty(this.model.getValue(), this.baseline.value) || this.missing
   }
   auto = debounce(() => run(() => save(this, true)))
@@ -71,6 +74,7 @@ export class Doc {
     return model
   }
   changed() {
+    if (this.shared) return
     this.revision++
     const previous = this.status,
       stored = this.draft
@@ -90,6 +94,7 @@ export class Doc {
     )
   }
   async persist() {
+    if (this.shared) return
     this.backup()
     const rev = this.revision,
       key = prefix() + this.path,
@@ -104,6 +109,11 @@ export class Doc {
     }
   }
   async relocate(path: string) {
+    if (this.shared) {
+      this.path = path
+      update()
+      return
+    }
     const old = this.model,
       key = prefix() + this.path,
       value = old.getValue()
@@ -137,6 +147,8 @@ export function activate(d: Doc, line?: number) {
     if (settings.getState().autoSaveMode === 'onFocusChange') automatic(prev)
   }
   tabs.setState({ active: d })
+  prev?.shared?.cursor()
+  d.shared?.cursor()
   session()
   if (editor) {
     editor.setModel(d.model)
@@ -203,6 +215,10 @@ export async function openFile(path: string, line?: number) {
   if (!recover && draft) await put(key, undefined)
   if (!current && !recover) return
   d = new Doc(path, recover ? draft!.base : current!, !current)
+  if (current?.collaboration && current.version && !recover) {
+    const { project, user } = current.collaboration
+    d.shared = new SharedDoc(d, project, current.version.id, user)
+  }
   tabs.setState({ docs: [...docs(), d] })
   if (recover) {
     d.blocked = true
@@ -244,6 +260,31 @@ async function reconcile(d: Doc, writing: boolean) {
     const created = await disk(d.path)
     if (created.value || created.bom) throw Error('New file already changed. Retry Save.', { cause: e })
     return created
+  }
+  if (current.collaboration && current.version) {
+    if (d.modified) {
+      d.blocked = true
+      d.status = 'conflict'
+      await d.persist()
+      const answer = await ask(
+        'Live editing enabled',
+        d.path + ' · Download your earlier changes before joining. Joining discards this draft.',
+        ['Cancel', 'Discard and join'],
+        { diff: [current.value, d.model.getValue()], download: () => downloadRecovery(d) },
+      )
+      if (answer !== 'Discard and join') return false
+      await put(prefix() + d.path, undefined)
+    }
+    d.baseline = current
+    d.blocked = d.missing = d.draft = false
+    d.shared = new SharedDoc(
+      d,
+      current.collaboration.project,
+      current.version.id,
+      current.collaboration.user,
+    )
+    update()
+    return false
   }
   if (!d.missing && same(current, d.baseline)) {
     if (!writing && !d.modified) {
@@ -287,6 +328,7 @@ async function reconcile(d: Doc, writing: boolean) {
   return current
 }
 export async function save(d: Doc, auto = false, inspect = false) {
+  if (d.shared) return inspect ? !d.shared.pending : d.shared.save()
   if (!present(d) || (auto && d.blocked)) return false
   if (!inspect) d.auto()
   try {
@@ -328,7 +370,19 @@ export async function saveAll(list = docs()) {
   return ok
 }
 export async function guard(list: Doc[]) {
-  const changed = list.filter((d) => d.modified)
+  for (const doc of list) {
+    if (doc.shared?.pending && !(await doc.shared.save())) {
+      const choice = await ask(
+        'Waiting for synchronization',
+        doc.path +
+          ' · Download a copy before closing. Pending edits will be retried on reopening this file.',
+        doc.draft ? ['Cancel', 'Keep locally'] : ['Cancel'],
+        { download: () => downloadRecovery(doc) },
+      )
+      if (choice !== 'Keep locally') return false
+    }
+  }
+  const changed = list.filter((d) => !d.shared && d.modified)
   if (!changed.length) return true
   const yes = changed.length === 1 ? 'Save' : 'Save All'
   const result = await ask('Unsaved changes', changed.map((d) => d.path).join(', '), [
@@ -354,6 +408,7 @@ export async function closeDocs(list: Doc[], force = false, remember = false) {
   for (const d of list) {
     d.auto()
     d.backup()
+    d.shared?.dispose()
     d.model.dispose()
     await put(prefix() + d.path, undefined).catch(report)
   }

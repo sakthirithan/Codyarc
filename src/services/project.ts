@@ -4,6 +4,7 @@ import { workspace, panel, read, tabs, report } from '../stores'
 import { leave } from './workspace'
 import { drafts, openFile, run } from './editor'
 export type Project = {
+  live?: boolean
   role?: string
   id: string
   name: string
@@ -49,7 +50,10 @@ class ProjectFiles implements Provider {
     await this.request({ op: 'create', ...e })
   }
   async read(path: string, limit: number): Promise<Disk> {
-    const { entry } = await this.request<{ entry: Saved | null }>({ op: 'read', path })
+    const { entry, live } = await this.request<{ entry: Saved | null; live: boolean }>({
+      op: 'read',
+      path,
+    })
     if (!entry) throw new DOMException('Missing file', 'NotFoundError')
     if (entry.dir) throw new DOMException('Expected a file', 'TypeMismatchError')
     if (new Blob([entry.text]).size > limit * 1048576) throw Error('File exceeds the editor size limit.')
@@ -58,6 +62,7 @@ class ProjectFiles implements Provider {
       value: bom ? entry.text.slice(1) : entry.text,
       bom,
       time: Date.now(),
+      collaboration: live ? { project: this.root.id, user: this.owner } : undefined,
       version: { id: entry.id, revision: entry.revision },
     }
   }

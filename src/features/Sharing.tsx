@@ -1,3 +1,5 @@
+import { run, docs } from '../services/editor'
+import { inspect } from '../services/workspace'
 import { useEffect, useState } from 'react'
 import { api } from '../services/account'
 import type { Project } from '../services/project'
@@ -100,12 +102,17 @@ export function Sharing({
     setError('')
     setCode('')
     try {
+      if (op === 'invite' && active && !project.live && docs().some((d) => d.modified))
+        throw Error('Save pending edits before enabling live editing.')
       const data = await api<{ code?: string }>(path, { op, ...fields })
       if (op === 'leave' || op === 'handover') {
         done()
         return
       }
-      if (data.code) setCode(data.code)
+      if (data.code) {
+        setCode(data.code)
+        if (active) run(inspect)
+      }
       setTeam(await api<Team>(path, { op: 'list' }))
     } catch (e) {
       setError(reason(e))
@@ -124,8 +131,9 @@ export function Sharing({
       {owner && (
         <>
           <p>
-            Invite by account email or leave it blank for a single-use link. Invitations expire in 48
-            hours. Email invitations appear in the recipient’s Projects menu.
+            Inviting turns on live editing. Invite by account email or leave it blank for a single-use
+            link. Invitations expire in 48 hours. Email invitations appear in the recipient’s Projects
+            menu.
           </p>
           <form
             className="flex-wrap"

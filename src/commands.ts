@@ -171,8 +171,8 @@ export const commands: Record<string, () => unknown> = {
   'Close Tabs to the Right': close((i) => i > docs().indexOf(active())),
   'Close Saved Tabs': close((i) => !docs()[i].modified),
   'Close All Tabs': close(() => true),
-  Undo: action('undo'),
-  Redo: action('redo'),
+  Undo: () => (active()?.shared ? active().shared!.history(false) : action('undo')()),
+  Redo: () => (active()?.shared ? active().shared!.history(true) : action('redo')()),
   Cut: action('editor.action.clipboardCutAction'),
   Copy: action('editor.action.clipboardCopyAction'),
   Paste: async () => {
@@ -269,6 +269,17 @@ export function keys(e: KeyboardEvent) {
   if (document.querySelector('dialog[open]') || e.altKey) return
   if (e.key === 'Escape') {
     layout.setState({ menu: undefined, popup: undefined })
+    return
+  }
+  if (
+    active()?.shared &&
+    editor?.hasTextFocus() &&
+    (e.ctrlKey || e.metaKey) &&
+    ['z', 'y'].includes(e.key.toLowerCase())
+  ) {
+    e.preventDefault()
+    e.stopPropagation()
+    active().shared!.history(e.shiftKey || e.key.toLowerCase() === 'y')
     return
   }
   const target = e.target as HTMLElement,

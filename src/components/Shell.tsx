@@ -45,9 +45,13 @@ function Status() {
           <span>{active.model.getLanguageId()}</span>
         </>
       )}
-      <button title="Toggle Auto Save" aria-pressed={s.autoSave} onClick={() => execute('Auto Save')}>
-        {s.autoSave && <CircleCheck size={14} />}Auto Save{!s.autoSave ? ' Off' : ''}
-      </button>
+      {active?.shared ? (
+        <span>Live sync</span>
+      ) : (
+        <button title="Toggle Auto Save" aria-pressed={s.autoSave} onClick={() => execute('Auto Save')}>
+          {s.autoSave && <CircleCheck size={14} />}Auto Save{!s.autoSave ? ' Off' : ''}
+        </button>
+      )}
     </footer>
   )
 }

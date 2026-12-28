@@ -151,7 +151,10 @@ export function Projects({ owner, close }: { owner: string; close: () => void })
                     onClick={() => select(p)}
                   >
                     <Folder size={17} />
-                    <span className="truncate">{p.name}</span>
+                    <span className="truncate">
+                      {p.name}
+                      {p.live ? ' · Live' : ''}
+                    </span>
                     <small className="ml-auto">
                       {active
                         ? 'Open'
