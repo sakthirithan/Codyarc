@@ -1,0 +1,41 @@
+.registration {
+  width: min(420px, 94vw);
+  overflow-wrap: anywhere;
+}
+.registration .modal {
+  min-width: 0;
+}
+.registration form,
+.registration label {
+  display: grid;
+  gap: 12px;
+}
+.registration label {
+  gap: 5px;
+  font-weight: 500;
+}
+.registration input {
+  width: 100%;
+}
+.registration .modal > button {
+  margin-top: 16px;
+}
+.registration .modal [role='alert'] {
+  color: var(--color-error);
+}
+.registration form > button {
+  justify-self: start;
+  color: var(--accent);
+  white-space: normal;
+}
+
+.registration {
+  text-align: left;
+  white-space: normal;
+  color: var(--fg);
+}
+@media (max-width: 355px) {
+  header:has(.registration) .controls button {
+    padding-inline: 4px;
+  }
+}

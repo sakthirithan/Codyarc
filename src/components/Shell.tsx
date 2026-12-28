@@ -1,3 +1,4 @@
+import { Registration } from '../features/Registration'
 import { Brand } from './Brand'
 import { Tooltip } from './Tooltip'
 import { Layers2, Search, Settings, PanelLeft, CircleCheck, Monitor, SunMoon, Menu } from 'lucide-react'
@@ -97,6 +98,7 @@ export function Shell() {
           <kbd>Ctrl Shift P</kbd>
         </button>
         <div className="controls">
+          {import.meta.env.VITE_EMAIL_REGISTRATION === '1' && <Registration />}
           {[PanelLeft, SunMoon, Settings].map((Icon, i) => {
             const name = ['Toggle Sidebar', 'Change Color Theme', 'Settings'][i]
             return (
