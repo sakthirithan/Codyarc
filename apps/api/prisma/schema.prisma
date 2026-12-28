@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client"
+  output = "../generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String   @id @default(uuid()) @db.Uuid
+  email           String   @unique @db.VarChar(254)
+  displayName     String   @db.VarChar(80)
+  passwordHash    String
+  emailVerifiedAt DateTime @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model Registration {
+  digest    String @id @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([expiresAt])
+}
+
+model RegistrationLimit {
+  key       String @id @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(3)
+  count     Int
+  @@index([expiresAt])
+}
