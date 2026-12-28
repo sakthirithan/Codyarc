@@ -1,13 +1,16 @@
 <img src="public/branding/codyarc-icon.svg" width="60" alt="CodyArc">
 
-# CodyArc P0.1.1
+# CodyArc development website
 
-**Real-Time Collaborative Code Editor with Distributed Synchronization**  
-S6 Mini-Project · Project 1433 · Standalone Local Code Editor
+**Browser code editor with local folders, private projects and live collaboration**
+
+S6 Mini-Project · Project 1433
 
 Code. Connect. Create.
 
-P0.1.1 provides single-user editing in an explicitly selected local directory. Collaboration, distributed synchronization and execution are future milestones.
+Run `pwsh -File scripts/start-local.ps1` on Windows x64 with PowerShell 7.4+ and Node 24. Open [CodyArc](http://127.0.0.1:4100). The [website guide](docs/local-website.md) covers the test inbox, PostgreSQL, project management, limitations and shutdown. This development environment is intended for a trusted local machine. Use test credentials only.
+
+Use **Open Folder** for guest editing or create an account for private projects. The two storage modes are independent. Private projects use version checks. To edit together, select the people icon in **Projects** and invite a teammate. Read the [collaboration guide](docs/engineering/collaboration.md) for roles, offline edits, server synchronization and deployment limits. Isolated execution remains future work. See [implementation status](docs/engineering/progress.md).
 
 ## P0.1.1 · UI redesign and rebranding
 
@@ -16,7 +19,7 @@ The violet arc and angular A identify the editor. A workspace selector, searchab
 ![CodyArc welcome](docs/screenshots/welcome-dark.png)
 ![Editor in light mode](docs/screenshots/editor-light.png)
 
-## Start
+## Frontend only
 
 Use Node.js 24 LTS with npm and desktop Chrome or Edge. Run these from the project root.
 
@@ -63,12 +66,13 @@ npm run test:e2e
 npm run preview
 ```
 
-Use `npm run format` to rewrite formatting. Playwright uses installed Chrome locally and Playwright Chromium in CI. Build before running browser tests. Serve the resulting dist directory over HTTPS. Keep the development server local. The production content security policy permits local workers and Monaco inline styling. No application backend, analytics, code execution or remote editor CDN is used. IndexedDB stores handles and unencrypted drafts on this browser profile. Only use a trusted origin and profile.
+Use `npm run format` to rewrite formatting. Playwright uses installed Chrome locally and Playwright Chromium in CI. Build before running browser tests. Serve the resulting dist directory over HTTPS. Keep the development server local. The production content security policy permits local workers and Monaco inline styling. The default frontend build runs without an API. The Windows launcher also starts the account and collaboration API and test inbox. IndexedDB stores handles and unencrypted drafts on this browser profile. Only use a trusted origin and profile.
 
 ## Project map
 
 | Location                          | Purpose                                                                                |
 | --------------------------------- | -------------------------------------------------------------------------------------- |
+| apps/api                          | Express, PostgreSQL, Prisma, session and workspace routes                              |
 | src/components                    | Application frame, menus, dialogs, palette and notifications                           |
 | src/features                      | Welcome, directory tree, editor tabs, preferences and search                           |
 | src/services                      | Local provider, workspace lifecycle, Monaco workers, documents, write queue and search |
@@ -79,4 +83,4 @@ Use `npm run format` to rewrite formatting. Playwright uses installed Chrome loc
 
 React and TypeScript run through Vite with Tailwind and Lucide icons. The Monaco React adapter receives locally bundled Monaco. The browser API types supplement TypeScript's DOM definitions. jsdom supplies a component test DOM and the V8 adapter measures unit coverage. The npm override selects a patched DOMPurify release for Monaco.
 
-See [architecture](docs/architecture.md), [requirements](docs/requirements.md), [filesystem](docs/filesystem.md), [testing](docs/testing.md) and [limitations](docs/limitations.md). In particular, fallback moves are non-atomic and offline refresh is unsupported.
+See [architecture](docs/architecture.md), [requirements](docs/requirements.md), [filesystem](docs/filesystem.md), [testing](docs/testing.md) and [limitations](docs/limitations.md). In particular, fallback moves are non-atomic and [offline startup](docs/engineering/offline-shell.md) requires a successful production cache installation.

@@ -489,3 +489,96 @@ h1 {
     scroll-behavior: auto !important;
   }
 }
+
+.sharedBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-sidebar);
+  padding: 6px 14px;
+  overflow: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--secondary);
+  border-block: 1px solid var(--line);
+}
+.sharedBar strong {
+  color: var(--color-accent-text);
+}
+.sharedBar [class^='peerTag'] {
+  background: var(--surface);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.peerCursor0 {
+  border-left: 2px solid #8b5cf6;
+  margin-left: -1px;
+}
+.peerSelection0 {
+  background: #8b5cf644;
+}
+.peerTag0 {
+  border-left: 3px solid #8b5cf6;
+}
+.peerCursor1 {
+  border-left: 2px solid #0ea5e9;
+  margin-left: -1px;
+}
+.peerSelection1 {
+  background: #0ea5e944;
+}
+.peerTag1 {
+  border-left: 3px solid #0ea5e9;
+}
+.peerCursor2 {
+  border-left: 2px solid #10b981;
+  margin-left: -1px;
+}
+.peerSelection2 {
+  background: #10b98144;
+}
+.peerTag2 {
+  border-left: 3px solid #10b981;
+}
+.peerCursor3 {
+  border-left: 2px solid #ec4899;
+  margin-left: -1px;
+}
+.peerSelection3 {
+  background: #ec489944;
+}
+.peerTag3 {
+  border-left: 3px solid #ec4899;
+}
+.peerCursor4 {
+  border-left: 2px solid #f59e0b;
+  margin-left: -1px;
+}
+.peerSelection4 {
+  background: #f59e0b44;
+}
+.peerTag4 {
+  border-left: 3px solid #f59e0b;
+}
+.peerCursor5 {
+  border-left: 2px solid #14b8a6;
+  margin-left: -1px;
+}
+.peerSelection5 {
+  background: #14b8a644;
+}
+.peerTag5 {
+  border-left: 3px solid #14b8a6;
+}
+
+.sharedBar button[aria-pressed='true'] {
+  outline: 1px solid var(--color-accent-text);
+}
+.sharedBar .peerAvatar {
+  border-radius: 50%;
+  background: var(--color-active);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}

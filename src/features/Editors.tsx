@@ -21,7 +21,8 @@ import { menu, tabItems } from '../commands'
 export function Editors({ bright }: { bright: boolean }) {
   const { docs, active: d } = tabs(),
     s = settings(),
-    busy = workspace((x) => x.busy)
+    busy = workspace((x) => x.busy),
+    viewer = workspace((x) => x.fs?.readonly)
   const drag = useRef<Doc | null>(null)
   useEffect(() => () => attach(), [])
   useEffect(() => {
@@ -96,6 +97,32 @@ export function Editors({ bright }: { bright: boolean }) {
           </button>
         ))}
       </div>
+      {d.shared && (
+        <div className="sharedBar" role="status">
+          <strong>{d.shared.status}</strong>
+          <span>
+            {d.shared.role === 'viewer'
+              ? 'View only'
+              : d.shared.pending
+                ? 'Sync pending'
+                : 'Shared document'}
+          </span>
+          {d.shared.peers.map((p) => (
+            <button
+              key={p.id}
+              aria-pressed={d.shared?.following === p.id}
+              title={(d.shared?.following === p.id ? 'Stop following ' : 'Follow ') + p.name}
+              aria-label={(d.shared?.following === p.id ? 'Stop following ' : 'Follow ') + p.name}
+              onClick={() => d.shared?.follow(p.id)}
+              className={'peerTag' + (parseInt(p.id.slice(0, 4), 16) % 6)}
+            >
+              <b className="peerAvatar">{Array.from(p.name)[0]?.toUpperCase()}</b>
+              {p.name}
+              {p.idle ? ' · idle' : ''}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex-1 min-h-0">
         <Editor
           keepCurrentModel
@@ -106,7 +133,7 @@ export function Editors({ bright }: { bright: boolean }) {
             automaticLayout: true,
             padding: { top: 10 },
             scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
-            readOnly: !!busy,
+            readOnly: !!busy || !!(d.shared?.locked ?? viewer),
             detectIndentation: false,
             fontFamily: s.fontFamily,
             fontSize: s.fontSize,
@@ -126,6 +153,7 @@ export function Editors({ bright }: { bright: boolean }) {
             ed.setModel(tabs.getState().active!.model)
             ed.focus()
             function cursor() {
+              tabs.getState().active?.shared?.cursor()
               const p = ed.getPosition(),
                 sel = ed.getSelection()
               if (p && sel)

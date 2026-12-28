@@ -17,6 +17,7 @@ import {
   automatic,
   closeDocs,
   docs,
+  downloadRecovery,
   editor,
   openFile,
   run,
@@ -31,9 +32,11 @@ export const menus = {
     'New Folder',
     'Open Folder',
     'Open Recent',
+    'Export Workspace ZIP',
     'Reconnect Folder',
     'Save',
     'Save All',
+    'Download Recovery Copy',
     'Auto Save',
     'Close Editor',
     'Close Folder',
@@ -131,6 +134,7 @@ export const commands: Record<string, () => unknown> = {
     }
   },
   'Open Recent': popup('Open Recent'),
+  'Export Workspace ZIP': popup('Export Workspace ZIP'),
   'Close Folder': () => run(leave),
   'New File': () => inline('New File'),
   'New Folder': () => inline('New Folder'),
@@ -154,6 +158,7 @@ export const commands: Record<string, () => unknown> = {
     run(() => save(d))
   },
   'Save All': () => run(() => saveAll()),
+  'Download Recovery Copy': () => downloadRecovery(active()),
   'Auto Save': () => {
     toggle('autoSave')()
     editor?.focus()
@@ -166,8 +171,8 @@ export const commands: Record<string, () => unknown> = {
   'Close Tabs to the Right': close((i) => i > docs().indexOf(active())),
   'Close Saved Tabs': close((i) => !docs()[i].modified),
   'Close All Tabs': close(() => true),
-  Undo: action('undo'),
-  Redo: action('redo'),
+  Undo: () => (active()?.shared ? active().shared!.history(false) : action('undo')()),
+  Redo: () => (active()?.shared ? active().shared!.history(true) : action('redo')()),
   Cut: action('editor.action.clipboardCutAction'),
   Copy: action('editor.action.clipboardCopyAction'),
   Paste: async () => {
@@ -218,9 +223,34 @@ export function enabled(name: string) {
   const w = workspace.getState(),
     e = selected()
   if (name === 'Next Tab' || name === 'Previous Tab') return docs().length > 1
+  if (name === 'Export Workspace ZIP') return !!w.fs && !w.fs.sharedMember
+  if (
+    w.fs?.readonly &&
+    [
+      'New File',
+      'New Folder',
+      'Rename',
+      'Delete',
+      'Cut Entry',
+      'Paste Entry',
+      'Save',
+      'Save All',
+    ].includes(name)
+  )
+    return false
+  if (name === 'Reconnect Folder') return !!w.fs?.local
   if (name === 'Open Folder') return supported
   if (name === 'Open Recent') return supported && !!w.recent.length
-  if ([...menus.Edit, ...menus.Selection, ...tabItems, 'Save', 'Save All'].includes(name))
+  if (
+    [
+      ...menus.Edit,
+      ...menus.Selection,
+      ...tabItems,
+      'Save',
+      'Save All',
+      'Download Recovery Copy',
+    ].includes(name)
+  )
     return !!active()
   if (['Rename', 'Delete', 'Copy Relative Path', 'Copy Entry', 'Cut Entry'].includes(name))
     return !!w.fs && !!e.path
@@ -239,6 +269,17 @@ export function keys(e: KeyboardEvent) {
   if (document.querySelector('dialog[open]') || e.altKey) return
   if (e.key === 'Escape') {
     layout.setState({ menu: undefined, popup: undefined })
+    return
+  }
+  if (
+    active()?.shared &&
+    editor?.hasTextFocus() &&
+    (e.ctrlKey || e.metaKey) &&
+    ['z', 'y'].includes(e.key.toLowerCase())
+  ) {
+    e.preventDefault()
+    e.stopPropagation()
+    active().shared!.history(e.shiftKey || e.key.toLowerCase() === 'y')
     return
   }
   const target = e.target as HTMLElement,

@@ -198,7 +198,7 @@ export async function remove() {
     return
   workspace.setState({ busy: 'Deleting…' })
   try {
-    await workspace.getState().fs!.remove(e.path)
+    await workspace.getState().fs!.remove(e.path, e)
     await closeDocs(affected, true)
     explorer.setState({ clip: undefined, selected: { path: parent(e.path), dir: true } })
   } finally {

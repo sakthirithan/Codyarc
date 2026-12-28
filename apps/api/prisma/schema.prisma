@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client"
+  output = "../generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  workspaces Workspace[]
+  memberships Member[]
+  sessions Session[]
+  id              String   @id @default(uuid()) @db.Uuid
+  email           String   @unique @db.VarChar(254)
+  displayName     String   @db.VarChar(80)
+  passwordHash    String
+  emailVerifiedAt DateTime @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model Registration {
+  digest    String @id @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([expiresAt])
+}
+
+model RegistrationLimit {
+  key       String @id @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(3)
+  count     Int
+  @@index([expiresAt])
+}
+
+
+model Session {
+  publicId String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  device String @default("Browser") @db.VarChar(60)
+  digest String @id @db.Char(64)
+  csrf String
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+
+model Workspace {
+  live Boolean @default(false)
+  treeRevision Int @default(0)
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+  name String @db.VarChar(80)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  entries Entry[]
+  members Member[]
+  invitations Invitation[]
+  @@unique([ownerId,name])
+}
+model Entry {
+  snapshot Bytes?
+  snapshotRevision Int @default(0)
+  edits Edit[]
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  path String @db.VarChar(512)
+  dir Boolean
+  text String @default("")
+  bytes Int @default(0)
+  revision Int @default(1)
+  @@unique([workspaceId,path])
+}
+
+
+model Member {
+  workspaceId String @db.Uuid
+  userId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  role String
+  @@id([workspaceId,userId])
+  @@index([userId])
+}
+model Invitation {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  email String?
+  role String
+  digest String @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([workspaceId])
+  @@index([email])
+}
+
+
+model Edit {
+ entryId String @db.Uuid
+ entry Entry @relation(fields:[entryId],references:[id],onDelete:Cascade)
+ revision Int
+ data Bytes
+ @@id([entryId,revision])
+}

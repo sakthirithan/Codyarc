@@ -1,3 +1,4 @@
+import { Account } from '../features/Account'
 import { Brand } from './Brand'
 import { Tooltip } from './Tooltip'
 import { Layers2, Search, Settings, PanelLeft, CircleCheck, Monitor, SunMoon, Menu } from 'lucide-react'
@@ -19,7 +20,9 @@ function Status() {
     <footer className="flex items-center gap-4 px-3">
       <Monitor size={14} />
       <span className="truncate">
-        {w.fs ? 'Local Workspace · ' + w.fs.root.name : 'Local Workspace'}
+        {w.fs
+          ? (w.fs.owner ? 'Server workspace · ' : 'Local Workspace · ') + w.fs.root.name
+          : 'Local Workspace'}
       </span>
       <span data-status={active?.status} role="status" className="truncate">
         {w.permission === 'denied' && (
@@ -42,9 +45,13 @@ function Status() {
           <span>{active.model.getLanguageId()}</span>
         </>
       )}
-      <button title="Toggle Auto Save" aria-pressed={s.autoSave} onClick={() => execute('Auto Save')}>
-        {s.autoSave && <CircleCheck size={14} />}Auto Save{!s.autoSave ? ' Off' : ''}
-      </button>
+      {active?.shared ? (
+        <span>Live sync</span>
+      ) : (
+        <button title="Toggle Auto Save" aria-pressed={s.autoSave} onClick={() => execute('Auto Save')}>
+          {s.autoSave && <CircleCheck size={14} />}Auto Save{!s.autoSave ? ' Off' : ''}
+        </button>
+      )}
     </footer>
   )
 }
@@ -97,6 +104,7 @@ export function Shell() {
           <kbd>Ctrl Shift P</kbd>
         </button>
         <div className="controls">
+          {import.meta.env.VITE_EMAIL_REGISTRATION === '1' && <Account />}
           {[PanelLeft, SunMoon, Settings].map((Icon, i) => {
             const name = ['Toggle Sidebar', 'Change Color Theme', 'Settings'][i]
             return (

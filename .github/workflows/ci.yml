@@ -1,22 +1,68 @@
 name: CodyArc checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, develop, 'integration/working-website', 'feature/**', 'fix/**', 'hotfix/**']
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 permissions:
   contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: codyarc
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: codyarc_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U codyarc -d codyarc_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - name: Test delivery policy
+        run: node --test scripts/delivery.test.mjs
+      - name: Verify PR route and commit subjects
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE: ${{ github.base_ref }}
+          PR_HEAD: ${{ github.head_ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_DESTINATION: ${{ github.repository }}
+        run: node scripts/check-delivery.mjs
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+      - name: Verify email registration with disposable PostgreSQL and SMTP
+        env:
+          DATABASE_URL: postgresql://codyarc:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/codyarc_test
+          TEST_DATABASE_URL: postgresql://codyarc:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/codyarc_test
+        run: |
+          npm ci --prefix apps/api
+          npm audit --prefix apps/api --audit-level=high
+          npm run db:deploy --prefix apps/api
+          npm run build --prefix apps/api
+          npm test --prefix apps/api
+          VITE_EMAIL_REGISTRATION=1 npm run build
+          npm run test:browser --prefix apps/api

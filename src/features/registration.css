@@ -1,0 +1,122 @@
+.registration {
+  width: min(420px, 94vw);
+  overflow-wrap: anywhere;
+}
+.registration .modal {
+  min-width: 0;
+}
+.registration form,
+.registration label {
+  display: grid;
+  gap: 12px;
+}
+.registration label {
+  gap: 5px;
+  font-weight: 500;
+}
+.registration input {
+  width: 100%;
+}
+.registration .modal > button {
+  margin-top: 16px;
+}
+.registration .modal [role='alert'] {
+  color: var(--color-error);
+}
+.registration form > button {
+  justify-self: start;
+  color: var(--accent);
+  white-space: normal;
+}
+
+.registration {
+  text-align: left;
+  white-space: normal;
+  color: var(--fg);
+}
+@media (max-width: 355px) {
+  header:has(.registration) .controls button {
+    padding-inline: 4px;
+  }
+}
+
+.registration:has(.projectPicker) {
+  width: min(510px, 94vw);
+}
+.projectPicker {
+  display: grid;
+  gap: 12px;
+  margin-block: 18px;
+  padding-block: 15px;
+  border-block: 1px solid var(--line);
+}
+.projectPicker h4,
+.projectPicker form,
+.projectList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.projectPicker h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.projectPicker input {
+  min-width: 0;
+}
+.registration .projectPicker form button.primary {
+  color: white;
+}
+.projectList {
+  max-height: 32dvh;
+  overflow: auto;
+}
+.projectList > div {
+  padding: 5px 0;
+}
+.projectList > div + div {
+  border-top: 1px solid var(--line);
+}
+.projectList svg {
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+}
+.projectList small {
+  color: var(--secondary);
+  font-size: 11px;
+}
+
+.registration .projectPicker form button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.projectList small {
+  white-space: nowrap;
+}
+.registration .projectPicker form input {
+  flex: 1;
+  width: auto;
+}
+
+.accountProfile {
+  margin-block: 16px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+  display: grid;
+  gap: 18px;
+}
+.profileInitials {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  font-weight: 600;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+}
+.accountProfile small {
+  color: var(--secondary);
+}
