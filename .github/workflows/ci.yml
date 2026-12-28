@@ -1,7 +1,7 @@
 name: CodyArc checks
 on:
   push:
-    branches: [main, develop, 'feature/**', 'fix/**', 'hotfix/**']
+    branches: [main, develop, 'integration/working-website', 'feature/**', 'fix/**', 'hotfix/**']
   pull_request:
     branches: [develop, main]
     types: [opened, synchronize, reopened, edited, ready_for_review]
