@@ -1,0 +1,10 @@
+# P0.2-07 · Local ZIP export
+
+On `feature/workspace-zip` the guest editor can export a local project. Open an authorized folder, save any pending edits and choose **File → Export Workspace ZIP**. Edit the list of excluded names, then choose **Review Files**. Inspect included and skipped entries before choosing **Create ZIP** and **Download ZIP**. Cancelling stops the current operation and closes the preview. Retry a failed scan by choosing **Review Files** again.
+
+- Added `src/features/WorkspaceZip.tsx` and `src/services/archive.ts`. Updated commands, overlays and package manifests. No API, schema or persistent browser storage changes.
+- Only selected on-disk files are read. The scan collects File snapshots, and the archive step reads them in 1 MiB chunks. Files can change between operations. Rescan after a filesystem change. The ZIP preserves binary and text bytes, empty directories and relative names. It uses fflate's store mode without compression, encryption or external requests.
+- Common credential and repository names are skipped. Other exclusions match exact names case-insensitively at any depth. This is a filename filter and cannot detect secrets in source text. Review before sharing. Exclusions can leave an incomplete backup.
+- Limits are 64 MiB of file content, 3,000 included entries, 10,000 visited entries, 32 levels and paths of 1,024 UTF-16 code units. A download requires additional memory. Ambiguous and unsafe names abort the export. No partial archive is offered after read failure or cancellation.
+- `tests/archive.test.ts` and `tests/e2e/archive.spec.ts` cover unsafe paths, case collisions, credential filtering before reading, size rejection, cancellation, stale files and a downloaded ZIP round trip with empty directories, Unicode and binary data. Local formatting, lint, type checking, 52 Vitest tests, build, 11 production Chrome scenarios and audit passed.
+- Stage 02 still needs authenticated cloud import, server-side authorization and quotas, version consistency, remote ZIP export and large-project streaming. Keep local selection and preview separate from upload consent.
