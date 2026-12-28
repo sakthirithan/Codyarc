@@ -19,6 +19,16 @@ class ProjectFiles implements Provider {
       throw Error('Sign in to the workspace account first.')
     return api<T>('workspaces/' + this.root.id, body)
   }
+  async snapshot(signal: AbortSignal) {
+    if (account.getState().session?.user.id !== this.owner)
+      throw Error('Sign in with your workspace account first.')
+    return api<{ entries: (Entry & { text: string })[] }>(
+      'workspaces/' + this.root.id,
+      { op: 'snapshot' },
+      'POST',
+      signal,
+    )
+  }
   async list(path: string) {
     const { entries } = await this.request<{ entries: Entry[] }>({ op: 'list', path })
     return entries.sort(sort)

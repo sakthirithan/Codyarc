@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { unzipSync } from 'fflate'
 import { test } from 'node:test'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
@@ -55,6 +57,18 @@ test('register through the opt-in production UI using a disposable mailbox', asy
   await page.keyboard.insertText('Saved across browsers')
   await page.keyboard.press('Control+s')
   await expect(page.locator('footer [data-status]')).toHaveAttribute('data-status', 'saved')
+  await page.getByRole('button', { name: 'File', exact: true }).first().click()
+  await page.getByRole('menuitem', { name: 'Export Workspace ZIP' }).click()
+  await page.getByRole('button', { name: 'Review Files' }).click()
+  await page.getByRole('button', { name: 'Create ZIP' }).click()
+  const [archive] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download ZIP' }).click(),
+  ])
+  const contents = unzipSync(new Uint8Array(await readFile(await archive.path())))
+  assert.deepEqual(Object.keys(contents), ['notes.md'])
+  assert.equal(new TextDecoder().decode(contents['notes.md']), 'Saved across browsers')
+  await page.keyboard.press('Escape')
   const other = await browser.newPage()
   other.setDefaultTimeout(8000)
   await other.goto(origin)

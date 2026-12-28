@@ -1,3 +1,4 @@
+import { planSnapshot } from '../src/services/archive'
 import { expect, it, vi } from 'vitest'
 import { buildArchive, scanArchive, validateArchivePath } from '../src/services/archive'
 
@@ -67,4 +68,19 @@ it('never publishes partial results after cancellation or a stale file error', a
     name: 'AbortError',
   })
   await expect(buildArchive(plan, c.signal, vi.fn())).rejects.toMatchObject({ name: 'AbortError' })
+})
+
+it('filters protected paths and folders in project snapshots', () => {
+  const entries = [
+    { path: 'app/empty', dir: true, text: '' },
+    { path: '.ssh/id', dir: false, text: 'never' },
+    { path: 'dist/bundle.js', dir: false, text: 'never' },
+    { path: 'demo.txt', dir: false, text: 'αβ' },
+  ]
+  const plan = planSnapshot(entries, 'dist')
+  expect(plan.warnings).toEqual(['.ssh/id'])
+  expect(plan.excluded).toEqual(['dist/bundle.js'])
+  expect(plan.items.map((x) => x.path)).toEqual(['app/empty', 'demo.txt'])
+  expect(plan.bytes).toBe(4)
+  expect(() => planSnapshot([{ ...entries[3], path: '../file' }], '')).toThrow()
 })

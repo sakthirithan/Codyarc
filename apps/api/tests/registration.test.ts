@@ -199,6 +199,7 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
     try {
       const secret = await db.workspace.create({ data: { ownerId: other.id, name: 'Private' } })
       await send(secret.id, { op: 'list', path: '' }).expect(404)
+      await send(secret.id, { op: 'snapshot' }).expect(404)
       await send(secret.id, { op: 'delete', name: 'Private' }).expect(404)
       const list = await client.get('/api/v1/workspaces').expect(200)
       assert.deepEqual(

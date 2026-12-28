@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, ShieldAlert } from 'lucide-react'
-import { buildArchive, defaultExclusions, scanArchive, type Plan } from '../services/archive'
+import {
+  buildArchive,
+  defaultExclusions,
+  scanArchive,
+  planSnapshot,
+  type Plan,
+} from '../services/archive'
 import { reason, workspace } from '../stores'
 
 export function WorkspaceZip({ close }: { close: () => void }) {
-  const root = workspace((s) => s.fs?.local)
+  const fs = workspace((s) => s.fs)
+  const root = fs?.root
   const [exclude, setExclude] = useState(defaultExclusions)
   const [plan, setPlan] = useState<Plan>()
   const [url, setUrl] = useState('')
@@ -25,7 +32,7 @@ export function WorkspaceZip({ close }: { close: () => void }) {
   )
 
   async function prepare(reviewed?: Plan) {
-    if (!root || task.current) return
+    if (!fs || task.current) return
     const controller = new AbortController()
     task.current = controller
     setError('')
@@ -36,7 +43,9 @@ export function WorkspaceZip({ close }: { close: () => void }) {
         controller.signal.throwIfAborted()
         setUrl(URL.createObjectURL(blob))
       } else {
-        const result = await scanArchive(root, exclude, controller.signal, setProgress)
+        const result = fs.snapshot
+          ? planSnapshot((await fs.snapshot(controller.signal)).entries, exclude)
+          : await scanArchive(fs.local!, exclude, controller.signal, setProgress)
         controller.signal.throwIfAborted()
         setPlan(result)
       }
@@ -50,7 +59,7 @@ export function WorkspaceZip({ close }: { close: () => void }) {
       if (!controller.signal.aborted) setProgress('')
     }
   }
-  if (!root) return <p>Open a local folder to export saved files.</p>
+  if (!root) return <p>Open a project to export saved files.</p>
   return (
     <div className="grid gap-3 w-[min(520px,78vw)]">
       <p className="break-all">

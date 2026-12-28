@@ -2,14 +2,19 @@ import { create } from 'zustand'
 export type Session = { user: { id: string; email: string; displayName: string }; csrf: string }
 export const account = create<{ session?: Session; open: boolean }>(() => ({ open: false }))
 export const showAccount = () => account.setState({ open: true })
-export async function api<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
+export async function api<T>(
+  path: string,
+  body?: object,
+  method = body ? 'POST' : 'GET',
+  signal?: AbortSignal,
+): Promise<T> {
   const session = account.getState().session
   const response = await fetch('/api/v1/' + path, {
     method,
     cache: 'no-store',
     redirect: 'error',
     credentials: 'same-origin',
-    signal: AbortSignal.timeout(15000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     headers: body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': session?.csrf ?? '' } : {},
     body: body ? JSON.stringify(body) : undefined,
   })

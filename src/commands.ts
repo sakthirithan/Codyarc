@@ -223,7 +223,8 @@ export function enabled(name: string) {
   const w = workspace.getState(),
     e = selected()
   if (name === 'Next Tab' || name === 'Previous Tab') return docs().length > 1
-  if (name === 'Export Workspace ZIP' || name === 'Reconnect Folder') return !!w.fs?.local
+  if (name === 'Export Workspace ZIP') return !!w.fs
+  if (name === 'Reconnect Folder') return !!w.fs?.local
   if (name === 'Open Folder') return supported
   if (name === 'Open Recent') return supported && !!w.recent.length
   if (
