@@ -4,7 +4,16 @@ import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
 import type { Logger } from 'pino'
 import type { Database } from './database.js'
-import { admit, complete, confirmSchema, issue, requestSchema, type SendCode } from './registration.js'
+import {
+  admit,
+  recover,
+  recoverySchema,
+  complete,
+  confirmSchema,
+  issue,
+  requestSchema,
+  type SendCode,
+} from './registration.js'
 
 export function createApp(db: Database, origin: string, send: SendCode, log: Logger) {
   const app = express()
@@ -26,13 +35,14 @@ export function createApp(db: Database, origin: string, send: SendCode, log: Log
     res.json({ status: 'ready' })
   })
   const base = '/api/v1/auth/registration'
+  const reset = '/api/v1/auth/password-reset'
   app.use(
-    base,
+    [base, reset],
     async (req, res, next) => {
       if (req.get('Origin') !== origin || req.get('Sec-Fetch-Site') === 'cross-site')
         return res.status(403).json({ error: 'origin_denied' })
       if (!req.is('application/json')) return res.status(415).json({ error: 'json_required' })
-      if (!(await admit(db, 'ip', req.ip ?? 'unknown', 30)))
+      if (!(await admit(db, req.baseUrl === reset ? 'reset-ip' : 'ip', req.ip ?? 'unknown', 30)))
         return res.status(429).set('Retry-After', '900').json({ error: 'rate_limited' })
       next()
     },
@@ -45,6 +55,34 @@ export function createApp(db: Database, origin: string, send: SendCode, log: Log
     res.status(202).json({ status: 'requested' })
   })
   let hashing = 0
+  let sending = 0
+  app.post(reset, async (req, res) => {
+    const body = requestSchema.safeParse(req.body)
+    if (!body.success) return res.status(400).json({ error: 'invalid_email' })
+    if (sending >= 12) return res.status(503).json({ error: 'temporarily_unavailable' })
+    // Respond before lookup or SMTP, with the same response for every valid address.
+    sending++
+    res.status(202).json({ status: 'requested' })
+    try {
+      await issue(db, send, body.data.email, 'reset')
+    } catch {
+      log.warn('Password reset delivery failed')
+    } finally {
+      sending--
+    }
+  })
+  app.post(reset + '/confirm', async (req, res) => {
+    const body = recoverySchema.safeParse(req.body)
+    if (!body.success) return res.status(400).json({ error: 'invalid_reset' })
+    if (hashing >= 4) return res.status(503).json({ error: 'temporarily_unavailable' })
+    hashing++
+    try {
+      if (!(await recover(db, body.data))) return res.status(400).json({ error: 'invalid_reset' })
+      res.status(200).json({ status: 'reset' })
+    } finally {
+      hashing--
+    }
+  })
   app.post(base + '/confirm', async (req, res) => {
     const body = confirmSchema.safeParse(req.body)
     if (!body.success) return res.status(400).json({ error: 'invalid_registration' })

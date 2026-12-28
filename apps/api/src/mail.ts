@@ -14,15 +14,18 @@ export function mailer(c: Config): SendCode {
     disableFileAccess: true,
     disableUrlAccess: true,
   })
-  return async (to, code) => {
+  return async (to, code, purpose) => {
     await transport.sendMail({
       from: c.EMAIL_FROM,
       to,
-      subject: 'Verify your CodyArc registration',
-      text:
-        'Your CodyArc registration code expires in 15 minutes.\n\n' +
-        code +
-        '\n\nOnly enter this code in CodyArc. Ignore this message if you did not request it. Existing passwords cannot be changed by registration.',
+      subject: purpose ? 'Reset your CodyArc password' : 'Verify your CodyArc registration',
+      text: purpose
+        ? 'Your CodyArc password reset code expires in 15 minutes.\n\n' +
+          code +
+          '\n\nOnly enter this code in CodyArc. If you did not ask to reset your password, ignore this message.'
+        : 'Your CodyArc registration code expires in 15 minutes.\n\n' +
+          code +
+          '\n\nOnly enter this code in CodyArc. Ignore this message if you did not request it. Existing passwords cannot be changed by registration.',
     })
   }
 }

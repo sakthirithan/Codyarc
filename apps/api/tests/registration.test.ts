@@ -292,6 +292,67 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
       await db.user.delete({ where: { id: guest.id } })
     }
   })
+  await t.test(
+    'reset codes are purpose bound, single use and immediately revoke existing sessions',
+    async () => {
+      const auth = '/api/v1/auth/'
+      const path = auth + 'password-reset'
+      const session = request.agent(app)
+      await session
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(200)
+      const replacement = 'a different password for testing recovery'
+      const confirm = (code: string) =>
+        request(app)
+          .post(path + '/confirm')
+          .set('Origin', origin)
+          .send({ email, password: replacement, code })
+      await request(app).post(path).set('Origin', 'https://other.test').send({ email }).expect(403)
+      const unknown = await request(app)
+        .post(path)
+        .set('Origin', origin)
+        .send({ email: randomUUID() + '@example.test' })
+        .expect(202)
+      const send = async () => {
+        const count = messages.length
+        const response = await request(app).post(path).set('Origin', origin).send({ email }).expect(202)
+        assert.deepEqual(unknown.body, response.body)
+        for (let i = 0; i < 100 && messages.length === count; i++)
+          await new Promise((resolve) => setTimeout(resolve, 30))
+        assert.equal(messages.length, count + 1)
+        assert.match(messages.at(-1)!, /Reset your CodyArc password/)
+        return code()
+      }
+      const expired = await send()
+      const { createHash } = await import('node:crypto')
+      const user = await db.user.findUniqueOrThrow({ where: { email } })
+      const digest = createHash('sha256')
+        .update(JSON.stringify(['reset', user.id, email, user.passwordHash, expired]))
+        .digest('hex')
+      await db.registration.update({ where: { digest }, data: { expiresAt: new Date(0) } })
+      await confirm(expired).expect(400)
+      const a = await send(),
+        b = await send()
+      await post({ email, code: a, displayName: 'Test', password: replacement }, '/confirm').expect(400)
+      const results = await Promise.all([confirm(a), confirm(b)])
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 400])
+      await confirm(a).expect(400)
+      await confirm(b).expect(400)
+      await session.get(auth + 'session').expect(401)
+      await session
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(401)
+      await session
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password: replacement })
+        .expect(200)
+    },
+  )
   await t.test('atomic rate limit is shared under contention', async () => {
     const key = randomUUID()
     const results = await Promise.all(Array.from({ length: 12 }, () => admit(db, 'test', key, 3)))

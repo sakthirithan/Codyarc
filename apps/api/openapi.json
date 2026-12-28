@@ -1,6 +1,6 @@
 {
   "openapi": "3.1.0",
-  "info": { "title": "CodyArc email registration", "version": "0.2.0-dev" },
+  "info": { "title": "CodyArc email registration and recovery", "version": "0.2.0-dev" },
   "servers": [{ "url": "/api/v1" }],
   "security": [],
   "paths": {
@@ -210,6 +210,160 @@
           }
         }
       }
+    },
+    "/auth/password-reset": {
+      "post": {
+        "summary": "Request or resend a password reset code",
+        "description": "Public same-origin JSON only. Limit of 30 attempts per IP per 15 minutes. No pagination, cookies or session response. Do not log body. Non-idempotent. Up to three messages per address per 15 minutes. Accepted requests may be silently throttled by address. Accepted requests are processed asynchronously. Delivery is only attempted for an existing account.",
+        "responses": {
+          "202": {
+            "description": "Request or resend a password reset code",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "const": "requested" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or invalid reset code",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "403": {
+            "description": "Origin denied",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "Payload exceeds 4 KiB",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "415": {
+            "description": "Unsupported content",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "IP limit exceeded",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "format": "uri" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "additionalProperties": false,
+                "properties": { "email": { "type": "string", "format": "email", "maxLength": 254 } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password-reset/confirm": {
+      "post": {
+        "summary": "Reset the password and revoke all sessions",
+        "description": "Public same-origin JSON only. Limit of 30 attempts per IP per 15 minutes. No pagination, cookies or session response. Do not log body. Not retriable with the same consumed code. Concurrent attempts can complete at most one password reset. Password requires 15 trimmed code points and at least five distinct characters.",
+        "responses": {
+          "200": {
+            "description": "Reset the password and revoke all sessions",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "const": "reset" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or invalid reset code",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "403": {
+            "description": "Origin denied",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "Payload exceeds 4 KiB",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "415": {
+            "description": "Unsupported content",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "IP limit exceeded",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "format": "uri" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "code"],
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string", "format": "email", "maxLength": 254 },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 15,
+                    "maxLength": 128,
+                    "writeOnly": true
+                  },
+                  "code": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "writeOnly": true }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -226,6 +380,7 @@
               "rate_limited",
               "invalid_email",
               "invalid_registration",
+              "invalid_reset",
               "invalid_body",
               "temporarily_unavailable",
               "not_found"

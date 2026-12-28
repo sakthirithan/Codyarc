@@ -60,12 +60,19 @@ export function accounts(db: Database, origin: string) {
       const raw = token(),
         csrf = token(),
         previous = read(req)
-      await db.$transaction(async (tx) => {
+      const created = await db.$transaction(async (tx) => {
+        // Serialize login with credential rotation, including a reset during Argon2 verification.
+        const locked = await tx.$queryRaw<
+          { passwordHash: string }[]
+        >`SELECT "passwordHash" FROM "User" WHERE "id" = ${user.id}::uuid FOR UPDATE`
+        if (locked[0]?.passwordHash !== user.passwordHash) return false
         if (previous) await tx.session.deleteMany({ where: { digest: previous } })
         await tx.session.create({
           data: { digest: digest(raw), csrf, userId: user.id, expiresAt: new Date(Date.now() + age) },
         })
+        return true
       })
+      if (!created) return res.status(401).json({ error: 'invalid_credentials' })
       res.cookie(name, raw, { ...options, maxAge: age })
       res.json({ user: { id: user.id, displayName: user.displayName, email: user.email }, csrf })
     } finally {
