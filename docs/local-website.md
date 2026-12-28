@@ -9,7 +9,7 @@ $dev = Join-Path $env:LOCALAPPDATA 'CodyArc\development'
 
 Open [CodyArc](http://127.0.0.1:4100). Use the Create account button, enter a test email address and request a code. Open the [test inbox](http://127.0.0.1:18025/), copy the newest code, finish registration and sign in. Use test credentials only. The inbox is shared by local users and stores codes in memory for development. This confirms the development flow without verifying real mailbox ownership. The local host binds only to loopback, uses HTTP and a private development database on port 55479. Never forward its ports or publish this configuration. Keep the generated password file and database private.
 
-The account session expires after seven days. Signing out clears the session on the server. Sign out everywhere revokes the account's other sessions as well. Local folder access remains optional.
+The account session expires after seven days. Signing out clears the session on the server. Sign out everywhere revokes the account's other sessions as well. Use **Projects → Active sessions** to check expiration times or revoke a specific other session. Select **Revoke**, then **Confirm sign out** for that browser. The current session stays active. Local folder access remains optional.
 
 To recover a test account, choose **Sign in → Forgot password?** and enter the account email. Copy the latest code from the test inbox. Choose a new password within 15 minutes and sign in again. The reset invalidates all earlier sessions. Anyone with access to this development inbox can reset test accounts.
 

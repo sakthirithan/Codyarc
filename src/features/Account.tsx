@@ -1,3 +1,4 @@
+import { Sessions } from './Sessions'
 import { incoming } from './Sharing'
 import { Projects } from './Projects'
 import { queue } from '../services/editor'
@@ -12,6 +13,7 @@ export function Account() {
   const { session, open } = account()
   const resetDialog = useRef<HTMLDialogElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const [devices, setDevices] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -24,6 +26,7 @@ export function Account() {
     else dialog.current?.close()
   }, [open])
   function close() {
+    setDevices(false)
     account.setState({ open: false })
     setError('')
   }
@@ -74,8 +77,17 @@ export function Account() {
             (session ? (
               <>
                 <p>{session.user.email}</p>
-                <Projects owner={session.user.id} close={close} />
+                {devices ? (
+                  <Sessions back={() => setDevices(false)} />
+                ) : (
+                  <Projects owner={session.user.id} close={close} />
+                )}
                 <div className="flex gap-2 mt-4 flex-wrap">
+                  {!devices && (
+                    <button disabled={busy} className="secondary" onClick={() => setDevices(true)}>
+                      Active sessions
+                    </button>
+                  )}
                   <button disabled={busy} className="secondary" onClick={() => submit({})}>
                     Sign out
                   </button>

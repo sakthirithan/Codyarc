@@ -8,6 +8,31 @@ import { admit, requestSchema } from './registration.js'
 import type { Database } from './database.js'
 import { json } from 'express'
 
+// Retain a coarse description only. This untrusted hint is never used for authorization.
+function deviceLabel(agent = '') {
+  const browser = /Edg(A|iOS)?\//.test(agent)
+    ? 'Edge'
+    : /Firefox|FxiOS/.test(agent)
+      ? 'Firefox'
+      : /Chrome|CriOS/.test(agent)
+        ? 'Chrome'
+        : /Safari/.test(agent)
+          ? 'Safari'
+          : 'Browser'
+  const platform = /iPhone|iPad/.test(agent)
+    ? 'iOS'
+    : /Android/.test(agent)
+      ? 'Android'
+      : /Windows/.test(agent)
+        ? 'Windows'
+        : /Macintosh/.test(agent)
+          ? 'macOS'
+          : /Linux/.test(agent)
+            ? 'Linux'
+            : ''
+  return platform ? browser + ' on ' + platform : browser
+}
+
 const login = requestSchema.extend({ password: z.string().min(1).max(128) })
 const token = () => randomBytes(32).toString('base64url')
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -68,7 +93,13 @@ export function accounts(db: Database, origin: string) {
         if (locked[0]?.passwordHash !== user.passwordHash) return false
         if (previous) await tx.session.deleteMany({ where: { digest: previous } })
         await tx.session.create({
-          data: { digest: digest(raw), csrf, userId: user.id, expiresAt: new Date(Date.now() + age) },
+          data: {
+            digest: digest(raw),
+            device: deviceLabel(req.get('User-Agent')),
+            csrf,
+            userId: user.id,
+            expiresAt: new Date(Date.now() + age),
+          },
         })
         return true
       })
@@ -94,6 +125,31 @@ export function accounts(db: Database, origin: string) {
   api.get('/auth/session', (_req, res) => {
     const { user, csrf } = res.locals.session
     res.json({ user, csrf })
+  })
+  api.get('/auth/sessions', async (_req, res) => {
+    const rows = await db.session.findMany({
+      where: { userId: res.locals.userId, expiresAt: { gt: new Date() } },
+      select: { publicId: true, device: true, expiresAt: true },
+      orderBy: { expiresAt: 'desc' },
+    })
+    res.json(
+      rows.map(({ publicId, device, expiresAt }) => ({
+        id: publicId,
+        device,
+        expiresAt,
+        current: publicId === res.locals.session.publicId,
+      })),
+    )
+  })
+  api.post('/auth/sessions/revoke', json({ limit: '1kb', inflate: false }), async (req, res) => {
+    const parsed = z.strictObject({ id: z.uuid() }).safeParse(req.body)
+    if (!parsed.success || parsed.data.id === res.locals.session.publicId)
+      return res.status(400).json({ error: 'invalid_session' })
+    const deleted = await db.session.deleteMany({
+      where: { userId: res.locals.userId, publicId: parsed.data.id, expiresAt: { gt: new Date() } },
+    })
+    if (!deleted.count) return res.status(404).json({ error: 'not_found' })
+    res.sendStatus(204)
   })
   api.post('/auth/logout', json({ limit: '1kb' }), async (req, res) => {
     await db.session.deleteMany({

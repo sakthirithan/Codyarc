@@ -35,6 +35,8 @@ model RegistrationLimit {
 
 
 model Session {
+  publicId String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  device String @default("Browser") @db.VarChar(60)
   digest String @id @db.Char(64)
   csrf String
   userId String @db.Uuid

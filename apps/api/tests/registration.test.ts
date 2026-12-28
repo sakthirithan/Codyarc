@@ -353,6 +353,59 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
         .expect(200)
     },
   )
+  await t.test('session management never exposes credentials or revokes another account', async () => {
+    const auth = '/api/v1/auth/'
+    const agent = request.agent(app)
+    const signed = await agent
+      .post(auth + 'login')
+      .set('Origin', origin)
+      .set('User-Agent', 'Firefox/123 Windows private-marker')
+      .send({ email, password: 'a different password for testing recovery' })
+      .expect(200)
+    const list = await agent.get(auth + 'sessions').expect(200)
+    const current = list.body.find((s: { current: boolean }) => s.current)
+    assert.equal(current.device, 'Firefox on Windows')
+    assert.deepEqual(Object.keys(current).sort(), ['current', 'device', 'expiresAt', 'id'])
+    assert.ok(!list.text.includes(signed.body.csrf))
+    const revoke = (id: string) =>
+      agent
+        .post(auth + 'sessions/revoke')
+        .set('Origin', origin)
+        .set('X-CSRF-Token', signed.body.csrf)
+        .send({ id })
+    await revoke(current.id).expect(400)
+    const foreign = await db.user.create({
+      data: {
+        displayName: 'Other',
+        email: randomUUID() + '@example.test',
+        emailVerifiedAt: new Date(),
+        passwordHash: 'disabled',
+      },
+    })
+    try {
+      const other = await db.session.create({
+        data: {
+          userId: foreign.id,
+          digest: randomUUID().replaceAll('-', '').repeat(2),
+          csrf: randomUUID(),
+          expiresAt: new Date(Date.now() + 60000),
+        },
+      })
+      await revoke(other.publicId).expect(404)
+      assert.equal(await db.session.count({ where: { userId: foreign.id } }), 1)
+      const previous = list.body.find((s: { current: boolean }) => !s.current)
+      await agent
+        .post(auth + 'sessions/revoke')
+        .set('Origin', origin)
+        .send({ id: previous.id })
+        .expect(403)
+      await revoke(previous.id).expect(204)
+      await revoke(previous.id).expect(404)
+      await agent.get(auth + 'session').expect(200)
+    } finally {
+      await db.user.delete({ where: { id: foreign.id } })
+    }
+  })
   await t.test('atomic rate limit is shared under contention', async () => {
     const key = randomUUID()
     const results = await Promise.all(Array.from({ length: 12 }, () => admit(db, 'test', key, 3)))

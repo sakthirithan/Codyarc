@@ -81,3 +81,9 @@ All routes are under `/api/v1`. Clients send JSON with the exact configured Orig
 | delete   | name                     | Delete only if the name still matches                                                                    |
 
 Project operations acquire the owner's workspace row lock inside a transaction. The browser passes the validated read version into each write. Metadata edits are serialized but lack a separate multi-client structural conflict protocol. Limits return 413. Invalid inputs return 400. See the registration OpenAPI file for the email challenge contract and the tests in tests/registration.test.ts and tests/browser.test.ts for request examples.
+
+## Active sessions
+
+Authenticated GET /api/v1/auth/sessions returns the current account's unexpired sessions. Each row contains an independent public UUID, device label, expiry and current flag. The device label is an approximate browser and platform derived at sign-in. Existing sessions receive a generic label during migration. The raw User-Agent is not stored.
+
+POST /api/v1/auth/sessions/revoke with the session's public id in JSON and the current CSRF header to sign out another browser. The current session requires the existing logout action. A missing, foreign or expired target returns 404. Revocation takes effect on subsequent authorized requests and live session checks. It cannot erase existing local copies.
