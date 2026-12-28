@@ -31,6 +31,7 @@ export const menus = {
     'New Folder',
     'Open Folder',
     'Open Recent',
+    'Export Workspace ZIP',
     'Reconnect Folder',
     'Save',
     'Save All',
@@ -131,6 +132,7 @@ export const commands: Record<string, () => unknown> = {
     }
   },
   'Open Recent': popup('Open Recent'),
+  'Export Workspace ZIP': popup('Export Workspace ZIP'),
   'Close Folder': () => run(leave),
   'New File': () => inline('New File'),
   'New Folder': () => inline('New Folder'),
@@ -218,6 +220,7 @@ export function enabled(name: string) {
   const w = workspace.getState(),
     e = selected()
   if (name === 'Next Tab' || name === 'Previous Tab') return docs().length > 1
+  if (name === 'Export Workspace ZIP') return !!w.fs
   if (name === 'Open Folder') return supported
   if (name === 'Open Recent') return supported && !!w.recent.length
   if ([...menus.Edit, ...menus.Selection, ...tabItems, 'Save', 'Save All'].includes(name))

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { commands, enabled, execute, shortcuts, menus, menu } from '../commands'
 import { ask, dialog, dismiss, layout, notices, settings } from '../stores'
+import { WorkspaceZip } from '../features/WorkspaceZip'
 import { Recent } from '../features/Welcome'
 import { useSearch } from '../features/Tools'
 import { openFile, run } from '../services/editor'
@@ -225,7 +226,11 @@ export function Overlays({ bright }: { bright: boolean }) {
   return (
     <>
       {menu && <Menu />}
-      {popup === 'Open Recent' ? (
+      {popup === 'Export Workspace ZIP' ? (
+        <Modal title={popup} cancel={hide}>
+          <WorkspaceZip close={hide} />
+        </Modal>
+      ) : popup === 'Open Recent' ? (
         <Modal title={popup} cancel={hide}>
           <Recent />
         </Modal>
