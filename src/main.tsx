@@ -1,3 +1,4 @@
+import { prepareOffline } from './services/offline'
 import { Component, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Shell } from './components/Shell'
@@ -19,6 +20,7 @@ class Boundary extends Component<{ children: ReactNode }> {
 }
 init().then(() => {
   listen()
+  void prepareOffline()
   createRoot(document.getElementById('root')!).render(
     <Boundary>
       <Shell />
