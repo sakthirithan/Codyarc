@@ -79,4 +79,4 @@ Use `npm run format` to rewrite formatting. Playwright uses installed Chrome loc
 
 React and TypeScript run through Vite with Tailwind and Lucide icons. The Monaco React adapter receives locally bundled Monaco. The browser API types supplement TypeScript's DOM definitions. jsdom supplies a component test DOM and the V8 adapter measures unit coverage. The npm override selects a patched DOMPurify release for Monaco.
 
-See [architecture](docs/architecture.md), [requirements](docs/requirements.md), [filesystem](docs/filesystem.md), [testing](docs/testing.md) and [limitations](docs/limitations.md). In particular, fallback moves are non-atomic and offline refresh is unsupported.
+See [architecture](docs/architecture.md), [requirements](docs/requirements.md), [filesystem](docs/filesystem.md), [testing](docs/testing.md) and [limitations](docs/limitations.md). In particular, fallback moves are non-atomic and [offline startup](docs/engineering/offline-shell.md) requires a successful production cache installation.
