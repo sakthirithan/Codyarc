@@ -9,6 +9,7 @@ datasource db {
 }
 
 model User {
+  workspaces Workspace[]
   sessions Session[]
   id              String   @id @default(uuid()) @db.Uuid
   email           String   @unique @db.VarChar(254)
@@ -40,4 +41,26 @@ model Session {
   expiresAt DateTime @db.Timestamptz(3)
   @@index([userId])
   @@index([expiresAt])
+}
+
+
+model Workspace {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+  name String @db.VarChar(80)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  entries Entry[]
+  @@unique([ownerId,name])
+}
+model Entry {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  path String @db.VarChar(512)
+  dir Boolean
+  text String @default("")
+  bytes Int @default(0)
+  revision Int @default(1)
+  @@unique([workspaceId,path])
 }

@@ -171,6 +171,74 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
       await first.get(auth + 'session').expect(401)
     },
   )
+  await t.test('private projects isolate owners and serialize competing edits', async () => {
+    const client = request.agent(app)
+    const signed = await client
+      .post('/api/v1/auth/login')
+      .set('Origin', origin)
+      .send({ email, password })
+      .expect(200)
+    const send = (id: string, body: object) =>
+      client
+        .post('/api/v1/workspaces' + (id ? '/' + id : ''))
+        .set('Origin', origin)
+        .set('X-CSRF-Token', signed.body.csrf)
+        .send(body)
+    await request(app).get('/api/v1/workspaces').expect(401)
+    const created = await send('', { name: 'Notes' }).expect(201)
+    const id = created.body.id
+    await send('', { name: 'Notes' }).expect(409)
+    const other = await db.user.create({
+      data: {
+        email: randomUUID() + '@example.test',
+        displayName: 'Other',
+        passwordHash: 'disabled',
+        emailVerifiedAt: new Date(),
+      },
+    })
+    try {
+      const secret = await db.workspace.create({ data: { ownerId: other.id, name: 'Private' } })
+      await send(secret.id, { op: 'list', path: '' }).expect(404)
+      await send(secret.id, { op: 'delete', name: 'Private' }).expect(404)
+      const list = await client.get('/api/v1/workspaces').expect(200)
+      assert.deepEqual(
+        list.body.map((v: { id: string }) => v.id),
+        [id],
+      )
+    } finally {
+      await db.user.delete({ where: { id: other.id } })
+    }
+    await send(id, { op: 'create', path: '../x', dir: false }).expect(400)
+    await send(id, { op: 'create', path: 'src/app.ts', dir: false }).expect(409)
+    await send(id, { op: 'create', path: 'src', dir: true }).expect(200)
+    await send(id, { op: 'create', path: 'src/app.ts', dir: false }).expect(200)
+    const read = await send(id, { op: 'read', path: 'src/app.ts' }).expect(200)
+    const write = {
+      op: 'write',
+      path: 'src/app.ts',
+      id: read.body.entry.id,
+      revision: 1,
+      text: 'console.log(1)',
+    }
+    await send(id, { ...write, text: 'a'.repeat(1048577) }).expect(413)
+    const races = await Promise.all([send(id, write), send(id, write)])
+    assert.deepEqual(races.map((x) => x.status).sort(), [200, 409])
+    await send(id, { op: 'transfer', path: 'src', to: 'src/deep', move: true }).expect(409)
+    await send(id, { op: 'transfer', path: 'src', to: 'dup', move: false }).expect(200)
+    await send(id, { op: 'transfer', path: 'src', to: 'lib', move: true }).expect(200)
+    const original = (await send(id, { op: 'read', path: 'lib/app.ts' }).expect(200)).body.entry
+    assert.equal(original.id, write.id)
+    assert.equal(original.text, write.text)
+    const copy = (await send(id, { op: 'read', path: 'dup/app.ts' })).body.entry
+    assert.notEqual(copy.id, original.id)
+    assert.equal(copy.text, original.text)
+    await send(id, { op: 'remove', path: 'dup' }).expect(200)
+    assert.equal((await send(id, { op: 'list', path: '' })).body.entries.length, 1)
+    await send(id, { op: 'rename', name: 'Docs' }).expect(200)
+    await send(id, { op: 'delete', name: 'Notes' }).expect(409)
+    await send(id, { op: 'delete', name: 'Docs' }).expect(200)
+    await send(id, { op: 'list', path: '' }).expect(404)
+  })
   await t.test('atomic rate limit is shared under contention', async () => {
     const key = randomUUID()
     const results = await Promise.all(Array.from({ length: 12 }, () => admit(db, 'test', key, 3)))
