@@ -17,9 +17,11 @@ To recover a test account, choose **Sign in → Forgot password?** and enter the
 
 After signing in, enter a project name and choose **Create**. Use **New File** or **New Folder** in Explorer. Save with Ctrl+S or wait for Auto Save. The footer identifies server and local workspaces. Open **Projects** to find a saved project or sign out. Use **File → Close Folder** before renaming or permanently deleting the current project.
 
-To verify persistence, sign in from another browser profile on the same machine and open the same project. Save a change, then refresh the first editor. Compare both versions and reload or confirm an overwrite. Choose **File → Export Workspace ZIP** to review exclusions and download the saved snapshot. Excluded files and unsaved edits are omitted. No local folder is automatically uploaded.
+To verify persistence in a private project, sign in from another browser profile on the same machine and open the same project. Save a change, then refresh the first editor. Compare both versions and reload or confirm an overwrite. Choose **File → Export Workspace ZIP** to review exclusions and download the saved snapshot. Excluded files and unsaved edits are omitted. No local folder is automatically uploaded.
 
-The server stores private text projects only. Limits are 25 workspaces per account, 1,000 entries and 10 MiB per workspace, and 1 MiB per file. The database and browser drafts are unencrypted at rest. Browser recovery keys include the account and workspace IDs. A trusted browser profile is required. Session revocation blocks subsequent server access but does not erase text already loaded by other clients. Do not use shared browsers for sensitive projects. Server reads and writes require connectivity.
+To start [live editing](engineering/collaboration.md), invite an editor or viewer from the people icon in Projects. The first invitation switches this project to live mode. Recipients can select **Join a project** to accept an invitation or paste a link. Use separate browser profiles to try it locally.
+
+The server stores private and shared text projects. Limits are 25 workspaces per account, 1,000 entries and 10 MiB per workspace, and 1 MiB per file. The database and browser drafts are unencrypted at rest. Browser recovery keys include the account and workspace IDs. A trusted browser profile is required. Session revocation blocks subsequent server access but does not erase text already loaded by other clients. Do not use shared browsers for sensitive projects. Server reads and writes require connectivity.
 
 ## Running in the background
 
@@ -35,3 +37,9 @@ if ($site.Name -eq 'node.exe' -and $site.CommandLine -like '*node.exe" apps/api/
 ```
 
 Restart with the launcher from the repository root. PostgreSQL data persists across restarts. The website uses port 4100, the local SMTP receiver uses 11025 and its temporary code viewer uses 18025. The default guest-only build and the account-enabled website both use the root dist directory. Restart the website with a full build after testing a different configuration.
+
+## Independent server configuration
+
+The Windows launcher sets its own development values. For a separately managed API, put local configuration in the ignored file `apps/api/.env`. Use `apps/api/.env.example` for variable names. Keep production credentials in the hosting provider's secret store. See [API setup](../apps/api/README.md).
+
+A production environment requires NODE_ENV=production, WEB_ORIGIN with the exact HTTPS address, DATABASE_URL with verified PostgreSQL TLS, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and a verified EMAIL_FROM. Set API_PORT to the internal listener. Build the frontend with VITE_EMAIL_REGISTRATION=1 and omit VITE_LOCAL_INBOX. Use the same origin for the application, /api/v1 and WebSocket upgrades. Never publish the test inbox or embed credentials in frontend settings. OAuth and GitHub integration are pending.

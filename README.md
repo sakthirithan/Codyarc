@@ -2,7 +2,7 @@
 
 # CodyArc development website
 
-**Browser code editor with local folders and private server projects**
+**Browser code editor with local folders, private projects and live collaboration**
 
 S6 Mini-Project · Project 1433
 
@@ -10,7 +10,7 @@ Code. Connect. Create.
 
 Run `pwsh -File scripts/start-local.ps1` on Windows x64 with PowerShell 7.4+ and Node 24. Open [CodyArc](http://127.0.0.1:4100). The [website guide](docs/local-website.md) covers the test inbox, PostgreSQL, project management, limitations and shutdown. This development environment is intended for a trusted local machine. Use test credentials only.
 
-Use **Open Folder** for guest editing or create an account for private projects. The two storage modes are independent. Cross-browser edits use version checks. Simultaneous collaborative editing and isolated execution remain future work. See [implementation status](docs/engineering/progress.md).
+Use **Open Folder** for guest editing or create an account for private projects. The two storage modes are independent. Private projects use version checks. To edit together, select the people icon in **Projects** and invite a teammate. Read the [collaboration guide](docs/engineering/collaboration.md) for roles, offline edits, server synchronization and deployment limits. Isolated execution remains future work. See [implementation status](docs/engineering/progress.md).
 
 ## P0.1.1 · UI redesign and rebranding
 
@@ -66,7 +66,7 @@ npm run test:e2e
 npm run preview
 ```
 
-Use `npm run format` to rewrite formatting. Playwright uses installed Chrome locally and Playwright Chromium in CI. Build before running browser tests. Serve the resulting dist directory over HTTPS. Keep the development server local. The production content security policy permits local workers and Monaco inline styling. The default frontend build runs without an API. The Windows launcher also starts the private-project API and test inbox. IndexedDB stores handles and unencrypted drafts on this browser profile. Only use a trusted origin and profile.
+Use `npm run format` to rewrite formatting. Playwright uses installed Chrome locally and Playwright Chromium in CI. Build before running browser tests. Serve the resulting dist directory over HTTPS. Keep the development server local. The production content security policy permits local workers and Monaco inline styling. The default frontend build runs without an API. The Windows launcher also starts the account and collaboration API and test inbox. IndexedDB stores handles and unencrypted drafts on this browser profile. Only use a trusted origin and profile.
 
 ## Project map
 

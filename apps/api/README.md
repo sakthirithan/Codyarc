@@ -1,6 +1,6 @@
 # CodyArc development API
 
-This branch supports registration, sessions and private projects. For the Windows development host use the [website guide](../../docs/local-website.md). For an independent API process follow the instructions below. Local folders remain available without authentication. External identities are pending.
+This branch supports registration, sessions, private projects and [live workspaces](../../docs/engineering/collaboration.md). For the Windows development host use the [website guide](../../docs/local-website.md). For an independent API process follow the instructions below. Local folders remain available without authentication. External identities are pending.
 
 ## Password recovery
 
@@ -64,7 +64,7 @@ All routes are under `/api/v1`. Clients send JSON with the exact configured Orig
 
 | Method and path       | Request and result                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------ |
-| GET /workspaces       | Owned projects, last modification first, with entry counts                                 |
+| GET /workspaces       | Owned and shared projects, last modification first, with entry counts                      |
 | POST /workspaces      | A name creates an empty private project and returns its ID                                 |
 | POST /workspaces/{id} | An operation object with the op field below. A missing or unauthorized project returns 404 |
 
@@ -80,7 +80,7 @@ All routes are under `/api/v1`. Clients send JSON with the exact configured Orig
 | rename   | name                     | Updated project                                                                                          |
 | delete   | name                     | Delete only if the name still matches                                                                    |
 
-Project operations acquire the owner's workspace row lock inside a transaction. The browser passes the validated read version into each write. Metadata edits are serialized but lack a separate multi-client structural conflict protocol. Limits return 413. Invalid inputs return 400. See the registration OpenAPI file for the email challenge contract and the tests in tests/registration.test.ts and tests/browser.test.ts for request examples.
+Project operations lock the workspace row in a transaction and validate membership. The browser passes the validated read version into each private write. For live projects, write text through /live. Request status to check the tree revision. Use the id and tree values from list when removing or transferring an existing live entry. Refresh after a 409. Limits return 413. Invalid inputs return 400. See the registration OpenAPI file for the email challenge contract and the tests in tests/registration.test.ts and tests/browser.test.ts for request examples.
 
 ## Active sessions
 

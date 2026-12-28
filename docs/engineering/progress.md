@@ -45,6 +45,23 @@ Verification on the local website included registration through the test inbox, 
 
 The combined website passed 56 Vitest cases, eight nested API cases, one two-context account and editor browser test, and both builds. The guest editor suite contains 16 browser cases. Vitest line coverage was 35.55%. No production SMTP, public cloud, performance or independent security review has been verified.
 
+## Shared editing and account controls
+
+Local develop and main advanced in order after verification. GitHub rejected direct updates to both protected branches with GH006, including after successful checks on d5d50d3. Changes are available on integration/working-website. No new pull request, release, tag or public deployment was made.
+
+| Topic                                    | Implementation and evidence                                                                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace membership (2bd2d1c, 6817b30)  | Member and Invitation migration, members.ts and Sharing.tsx. Tests cover link redemption, account restrictions, roles and revocation. Account email invites appear in Projects.                                                       |
+| Live documents (5f85db3, 3d19ac7)        | Shared document migration, live.ts, replica.ts and the Monaco binding. Tests cover concurrent edits, offline recovery after restart, undo, redo, read-only authorization, duplicate updates and compaction.                           |
+| Presence and Explorer (8335fbb, 7976ed0) | presence.ts, workspaces.ts and project.ts. Three editors and a viewer exercised two API instances sharing PostgreSQL. Checked cursor visibility, new folders, stale operations, deletion and revocation.                              |
+| Offline check (d5d50d3)                  | offline.spec.ts waits for save completion before reading an OPFS file. The earlier test occasionally tried to read during replacement.                                                                                                |
+| Password recovery (79ccd86, 302b640)     | registration.ts, sessions.ts, Registration.tsx, browser and database tests. Reset codes expire and are tied to the account's current password hash. The transaction invalidates outstanding sessions. Concurrent attempts are tested. |
+| Session management (e8423db)             | Session migration, sessions.ts and Sessions.tsx. Public record IDs support selective revocation. Tested two browsers and denied foreign, current and missing session targets.                                                         |
+
+The combined application passed both builds, format, lint, type checks, 56 Vitest cases, 13 Node API test results including the registration suite, two API browser scenarios and 16 guest browser tests. Unit line coverage was 29.15%. The database and browser suites run outside this figure. Both dependency audits reported zero vulnerabilities. The local website also passed a two-account sharing and live editing check. The local development host and inbox are for test credentials only.
+
+See [collaboration](collaboration.md) for storage, recovery, authorization and consistency tradeoffs. The [traceability matrix](requirements-traceability.md) records partial coverage.
+
 ## Next work
 
-Stages 02 and 04 remain partial. Continue P0.2 with password recovery, account management and explicit project import. Add account-bound authorization for shared workspaces before collaboration. Offline replicas, distributed sync and all later product stages remain open. See the [delivery sequence](implementation-plan.md). Do not infer a production release from the local integration result.
+Complete account management, OAuth and project import. Extend offline synchronization to structural operations with a recovery UI. Test production capacity, isolation, backups and failure recovery. Isolated execution, GitHub project synchronization and subsequent product milestones remain open. See the [delivery sequence](implementation-plan.md).
