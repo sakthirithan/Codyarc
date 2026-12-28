@@ -48,6 +48,8 @@ test('offline reload loads Monaco, opens a new language and saves without cachin
   await p.keyboard.press('Control+End')
   await p.keyboard.insertText(' #offline')
   await p.keyboard.press('Control+s')
+  // Reading a File snapshot during an atomic replacement can throw NotReadableError.
+  await expect(p.locator('footer [data-status]')).toHaveAttribute('data-status', 'saved')
   await expect
     .poll(() =>
       p.evaluate(async () => {
