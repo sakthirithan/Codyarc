@@ -23,6 +23,7 @@ const name = z
 const operation = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('list'), path: z.union([path, z.literal('')]) }),
   z.strictObject({ op: z.literal('read'), path }),
+  z.strictObject({ op: z.literal('snapshot') }),
   z.strictObject({ op: z.literal('create'), path, dir: z.boolean() }),
   z.strictObject({
     op: z.literal('write'),
@@ -81,6 +82,14 @@ export function workspaces(db: Database) {
         { name: string }[]
       >`SELECT "name" FROM "Workspace" WHERE "id"=${workspaceId}::uuid AND "ownerId"=${ownerId}::uuid FOR UPDATE`
       if (!rows.length) return fail(404)
+      if (op.op === 'snapshot') {
+        const entries = await tx.entry.findMany({
+          where: { workspaceId },
+          select: { path: true, dir: true, text: true },
+          orderBy: { path: 'asc' },
+        })
+        return ok({ entries })
+      }
       if (op.op === 'delete') {
         if (op.name !== rows[0].name) return fail(409)
         await tx.workspace.delete({ where: { id: workspaceId } })

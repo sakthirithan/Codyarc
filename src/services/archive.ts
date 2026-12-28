@@ -114,3 +114,32 @@ export async function buildArchive(
     zip.terminate()
   }
 }
+
+export function planSnapshot(
+  entries: { path: string; dir: boolean; text: string }[],
+  exclusions: string,
+): Plan {
+  const plan: Plan = { items: [], warnings: [], excluded: [], bytes: 0 }
+  const seen = new Set<string>()
+  const ignore = new Set(exclusions.split(',').map((s) => s.trim().toLowerCase()))
+  for (const { path, dir, text } of entries) {
+    validateArchivePath(path)
+    const names = path.split('/')
+    if (names.some((name) => sensitive.test(name))) {
+      plan.warnings.push(path)
+      continue
+    }
+    if (names.some((name) => ignore.has(name.toLowerCase()))) {
+      plan.excluded.push(path)
+      continue
+    }
+    const key = path.normalize('NFKC').toUpperCase()
+    if (seen.has(key)) throw Error('Ambiguous filenames. Rename one or exclude the duplicates.')
+    seen.add(key)
+    const file = dir ? undefined : new File([text], names.at(-1)!)
+    plan.bytes += file?.size ?? 0
+    if (seen.size > maxEntries || plan.bytes > maxBytes) throw Error('Project exceeds ZIP limits.')
+    plan.items.push({ path, file })
+  }
+  return plan
+}
