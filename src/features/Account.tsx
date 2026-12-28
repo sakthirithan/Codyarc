@@ -1,3 +1,4 @@
+import { incoming } from './Sharing'
 import { Projects } from './Projects'
 import { queue } from '../services/editor'
 import { leave } from '../services/workspace'
@@ -13,7 +14,9 @@ export function Account() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
-    void restoreSession()
+    void restoreSession().then(() => {
+      if (incoming) showAccount()
+    })
   }, [])
   useEffect(() => {
     if (open) dialog.current?.showModal()

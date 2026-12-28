@@ -9,6 +9,8 @@ export interface Provider {
   root: { name: string }
   local?: FileSystemDirectoryHandle
   owner?: string
+  readonly?: boolean
+  sharedMember?: boolean
   snapshot?(signal: AbortSignal): Promise<{ entries: (Entry & { text: string })[] }>
   permission(request: boolean): Promise<PermissionState>
   list(path: string): Promise<Entry[]>

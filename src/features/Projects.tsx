@@ -1,9 +1,12 @@
+import { Join, Sharing } from './Sharing'
+import { Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Folder, Plus, Trash2, Pencil, RefreshCw } from 'lucide-react'
 import { api } from '../services/account'
 import { openProject, type Project } from '../services/project'
 import { reason, workspace } from '../stores'
 export function Projects({ owner, close }: { owner: string; close: () => void }) {
+  const [share, setShare] = useState<Project>()
   const [items, setItems] = useState<Project[]>([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -54,16 +57,28 @@ export function Projects({ owner, close }: { owner: string; close: () => void })
       setBusy(false)
     }
   }
+  if (share)
+    return (
+      <Sharing
+        project={share}
+        active={current === 'server:' + owner + ':' + share.id}
+        done={() => {
+          setShare(undefined)
+          void refresh()
+        }}
+      />
+    )
   const results = items.filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
   if (sorted) results.sort((a, b) => a.name.localeCompare(b.name))
   return (
     <section className="projectPicker">
       <h4>
-        Private projects
+        Projects
         <button onClick={refresh} disabled={busy} aria-label="Refresh projects">
           <RefreshCw size={14} />
         </button>
       </h4>
+      <Join refresh={refresh} />
       {remove ? (
         <div className="grid gap-2">
           <p>
@@ -145,7 +160,16 @@ export function Projects({ owner, close }: { owner: string; close: () => void })
                           : p._count?.entries + ' items'}
                     </small>
                   </button>
-                  {active ? (
+                  <button
+                    aria-label={'Share ' + p.name}
+                    title="Members and invitations"
+                    onClick={() => setShare(p)}
+                  >
+                    <Users size={16} />
+                  </button>
+                  {p.role !== 'owner' ? (
+                    <small>{p.role}</small>
+                  ) : active ? (
                     <small>Close to manage</small>
                   ) : (
                     <>

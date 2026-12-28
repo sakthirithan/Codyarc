@@ -21,7 +21,7 @@ import { menu, tabItems } from '../commands'
 export function Editors({ bright }: { bright: boolean }) {
   const { docs, active: d } = tabs(),
     s = settings(),
-    busy = workspace((x) => x.busy)
+    busy = workspace((x) => x.busy || x.fs?.readonly)
   const drag = useRef<Doc | null>(null)
   useEffect(() => () => attach(), [])
   useEffect(() => {

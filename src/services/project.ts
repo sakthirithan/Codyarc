@@ -3,7 +3,13 @@ import { sort, type Entry, type Disk, type Provider } from './filesystem'
 import { workspace, panel, read, tabs, report } from '../stores'
 import { leave } from './workspace'
 import { drafts, openFile, run } from './editor'
-export type Project = { id: string; name: string; updatedAt: string; _count?: { entries: number } }
+export type Project = {
+  role?: string
+  id: string
+  name: string
+  updatedAt: string
+  _count?: { entries: number }
+}
 type Saved = { id: string; revision: number; text: string; dir: boolean }
 
 class ProjectFiles implements Provider {
@@ -11,6 +17,12 @@ class ProjectFiles implements Provider {
     readonly root: Project,
     readonly owner: string,
   ) {}
+  get readonly() {
+    return this.root.role === 'viewer'
+  }
+  get sharedMember() {
+    return !!this.root.role && this.root.role !== 'owner'
+  }
   async permission(): Promise<PermissionState> {
     return account.getState().session?.user.id === this.owner ? 'granted' : 'denied'
   }

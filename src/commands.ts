@@ -223,7 +223,21 @@ export function enabled(name: string) {
   const w = workspace.getState(),
     e = selected()
   if (name === 'Next Tab' || name === 'Previous Tab') return docs().length > 1
-  if (name === 'Export Workspace ZIP') return !!w.fs
+  if (name === 'Export Workspace ZIP') return !!w.fs && !w.fs.sharedMember
+  if (
+    w.fs?.readonly &&
+    [
+      'New File',
+      'New Folder',
+      'Rename',
+      'Delete',
+      'Cut Entry',
+      'Paste Entry',
+      'Save',
+      'Save All',
+    ].includes(name)
+  )
+    return false
   if (name === 'Reconnect Folder') return !!w.fs?.local
   if (name === 'Open Folder') return supported
   if (name === 'Open Recent') return supported && !!w.recent.length
