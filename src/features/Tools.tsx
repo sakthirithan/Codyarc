@@ -1,3 +1,4 @@
+import { offlineState } from '../services/offline'
 import { version } from '../../package.json'
 import { Brand } from '../components/Brand'
 import { FileIcon } from '../components/FileIcon'
@@ -189,6 +190,7 @@ function caption(k: Key) {
   )
 }
 export function Preferences() {
+  const offline = offlineState((s) => s.message)
   const s = settings(),
     [filter, setFilter] = useState('')
   const match = (text: string) => text.toLowerCase().includes(filter.trim().toLowerCase())
@@ -276,6 +278,7 @@ export function Preferences() {
             <Brand size={22} /> CodyArc P{version}
           </h3>
           <p>Local code editor for desktop Chrome and Edge. Project files stay on this device.</p>
+          <p role="status">{offline}</p>
           <p>Project 1433 · Real-Time Collaborative Code Editor with Distributed Synchronization</p>
         </section>
       )}

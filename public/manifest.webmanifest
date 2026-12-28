@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "CodyArc — Local Code Editor",
+  "short_name": "CodyArc",
+  "description": "Edit local project folders in your browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#151820",
+  "icons": [
+    {
+      "src": "/branding/app-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/app-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}
