@@ -1,3 +1,5 @@
+import { account, showAccount } from '../services/account'
+import { Cloud } from 'lucide-react'
 import { Brand } from '../components/Brand'
 import { CodeXml } from 'lucide-react'
 import { FolderOpen, Search, Keyboard, History, X, Command, ShieldCheck } from 'lucide-react'
@@ -40,6 +42,7 @@ export function Recent() {
 }
 export function Welcome() {
   const root = workspace((x) => x.fs)
+  const session = account((s) => s.session)
   return (
     <>
       <div className="tabbar startTab">
@@ -61,6 +64,12 @@ export function Welcome() {
                 <FolderOpen size={17} />
                 Open Folder
               </button>
+              {import.meta.env.VITE_EMAIL_REGISTRATION === '1' && (
+                <button className="link" onClick={showAccount}>
+                  <Cloud size={16} />
+                  {session ? 'My projects' : 'Sign in for projects'}
+                </button>
+              )}
               {[Command, Search, Keyboard].map((Icon, i) => {
                 const item = ['Command Palette', 'Quick Open', 'Keyboard Shortcuts'][i]
                 return (
@@ -87,7 +96,9 @@ export function Welcome() {
           </div>
           <p className="privacy">
             <ShieldCheck size={15} />
-            Local workspace. Your project files stay on your device.
+            {root?.owner
+              ? 'Files save to your private project on this server.'
+              : 'Local folders stay on your device.'}
           </p>
         </section>
       </div>

@@ -1,0 +1,78 @@
+import { account, api } from './account'
+import { sort, type Entry, type Disk, type Provider } from './filesystem'
+import { workspace, panel, read, tabs, report } from '../stores'
+import { leave } from './workspace'
+import { drafts, openFile, run } from './editor'
+export type Project = { id: string; name: string; updatedAt: string; _count?: { entries: number } }
+type Saved = { id: string; revision: number; text: string; dir: boolean }
+
+class ProjectFiles implements Provider {
+  constructor(
+    readonly root: Project,
+    readonly owner: string,
+  ) {}
+  async permission(): Promise<PermissionState> {
+    return account.getState().session?.user.id === this.owner ? 'granted' : 'denied'
+  }
+  async request<T>(body: object) {
+    if (account.getState().session?.user.id !== this.owner)
+      throw Error('Sign in to the workspace account first.')
+    return api<T>('workspaces/' + this.root.id, body)
+  }
+  async list(path: string) {
+    const { entries } = await this.request<{ entries: Entry[] }>({ op: 'list', path })
+    return entries.sort(sort)
+  }
+  async create(e: Entry) {
+    await this.request({ op: 'create', ...e })
+  }
+  async read(path: string, limit: number): Promise<Disk> {
+    const { entry } = await this.request<{ entry: Saved | null }>({ op: 'read', path })
+    if (!entry) throw new DOMException('Missing file', 'NotFoundError')
+    if (entry.dir) throw new DOMException('Expected a file', 'TypeMismatchError')
+    if (new Blob([entry.text]).size > limit * 1048576) throw Error('File exceeds the editor size limit.')
+    const bom = entry.text.startsWith('\uFEFF')
+    return {
+      value: bom ? entry.text.slice(1) : entry.text,
+      bom,
+      time: Date.now(),
+      version: { id: entry.id, revision: entry.revision },
+    }
+  }
+  async write(path: string, text: string, expected?: Disk) {
+    if (!expected?.version) throw Error('Refresh to obtain the current file version.')
+    const { revision } = await this.request<{ revision: number }>({
+      op: 'write',
+      path,
+      text,
+      ...expected.version,
+    })
+    return { id: expected.version.id, revision }
+  }
+  async remove(path: string) {
+    await this.request({ op: 'remove', path })
+  }
+  async transfer(e: Entry, to: string, move: boolean) {
+    await this.request({ op: 'transfer', path: e.path, to, move })
+  }
+}
+export function openProject(project: Project, owner: string) {
+  run(async () => {
+    const fs = new ProjectFiles(project, owner)
+    const id = 'server:' + owner + ':' + project.id
+    if (workspace.getState().id === id) return
+    await fs.list('')
+    if (!(await leave())) return
+    workspace.setState({ id, fs, permission: 'granted', busy: 'Opening…' })
+    try {
+      panel('Explorer')
+      const saved = await read<{ paths: string[]; active?: string }>('session:' + id)
+      const paths = new Set([...(saved?.paths ?? []), ...(await drafts())])
+      if (saved?.active && paths.delete(saved.active)) paths.add(saved.active)
+      for (const path of paths) await openFile(path).catch(report)
+      if (!tabs.getState().active) panel('Explorer')
+    } finally {
+      workspace.setState({ busy: '' })
+    }
+  })
+}

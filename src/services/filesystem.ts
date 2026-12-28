@@ -1,12 +1,19 @@
 export type Entry = { path: string; dir: boolean }
-export type Disk = { value: string; bom: boolean; time: number }
+export type Disk = {
+  version?: { id: string; revision: number }
+  value: string
+  bom: boolean
+  time: number
+}
 export interface Provider {
-  root: FileSystemDirectoryHandle
+  root: { name: string }
+  local?: FileSystemDirectoryHandle
+  owner?: string
   permission(request: boolean): Promise<PermissionState>
   list(path: string): Promise<Entry[]>
   create(e: Entry): Promise<void>
   read(path: string, limit: number): Promise<Disk>
-  write(path: string, value: string): Promise<void>
+  write(path: string, value: string, expected?: Disk): Promise<void | Disk['version']>
   remove(path: string): Promise<void>
   transfer(e: Entry, to: string, move: boolean, progress: (msg: string) => void): Promise<void>
 }
@@ -38,6 +45,9 @@ const mode = { mode: 'readwrite' } as const
 export const pick = () => window.showDirectoryPicker(mode)
 export class Local implements Provider {
   constructor(readonly root: FileSystemDirectoryHandle) {}
+  get local() {
+    return this.root
+  }
   async permission(request: boolean) {
     const p = await this.root.queryPermission(mode)
     return p === 'prompt' && request ? this.root.requestPermission(mode) : p

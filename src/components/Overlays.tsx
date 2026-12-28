@@ -268,6 +268,7 @@ export function Overlays({ bright }: { bright: boolean }) {
                     "Don't Save",
                     'Reset',
                     'Reload from Disk',
+                    'Reload from Server',
                   ].includes(a)
                     ? 'destructive'
                     : i === 0

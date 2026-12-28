@@ -20,7 +20,9 @@ function Status() {
     <footer className="flex items-center gap-4 px-3">
       <Monitor size={14} />
       <span className="truncate">
-        {w.fs ? 'Local Workspace · ' + w.fs.root.name : 'Local Workspace'}
+        {w.fs
+          ? (w.fs.owner ? 'Server workspace · ' : 'Local Workspace · ') + w.fs.root.name
+          : 'Local Workspace'}
       </span>
       <span data-status={active?.status} role="status" className="truncate">
         {w.permission === 'denied' && (

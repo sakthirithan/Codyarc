@@ -76,6 +76,7 @@ export function Registration() {
         onClick={() => dialog.current?.showModal()}
       >
         <UserPlus size={17} />
+        <span className="hidden xl:inline">Create account</span>
       </button>
       <dialog
         className="registration"

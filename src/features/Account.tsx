@@ -1,3 +1,7 @@
+import { Projects } from './Projects'
+import { queue } from '../services/editor'
+import { leave } from '../services/workspace'
+import { workspace } from '../stores'
 import { useEffect, useRef, useState } from 'react'
 import { CircleUserRound, X } from 'lucide-react'
 import { account, api, restoreSession, showAccount, type Session } from '../services/account'
@@ -23,15 +27,20 @@ export function Account() {
     setError('')
     setBusy(true)
     try {
+      if (workspace.getState().fs?.owner) {
+        dialog.current?.close()
+        if (!(await queue.run(leave))) return
+      }
       if (session) {
         await api('auth/logout', values)
         account.setState({ session: undefined })
         close()
       } else {
         const result = await api<Session>('auth/login', values)
-        account.setState({ session: result })
+        account.setState({ session: result, open: true })
       }
     } catch (e) {
+      account.setState({ open: true })
       setError(reason(e))
     } finally {
       setBusy(false)
@@ -46,7 +55,7 @@ export function Account() {
         onClick={showAccount}
       >
         <CircleUserRound size={17} />
-        <span className="hidden lg:inline">{session ? 'Account' : 'Sign in'}</span>
+        <span className="hidden lg:inline">{session ? 'Projects' : 'Sign in'}</span>
       </button>
       <dialog className="registration" aria-label="CodyArc account" ref={dialog} onClose={close}>
         <div className="modal">
@@ -61,6 +70,7 @@ export function Account() {
             (session ? (
               <>
                 <p>{session.user.email}</p>
+                <Projects owner={session.user.id} close={close} />
                 <div className="flex gap-2 mt-4 flex-wrap">
                   <button disabled={busy} className="secondary" onClick={() => submit({})}>
                     Sign out

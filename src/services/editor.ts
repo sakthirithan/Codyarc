@@ -208,14 +208,18 @@ export async function openFile(path: string, line?: number) {
     d.blocked = true
     d.status = 'unsaved'
     d.model.setValue(draft!.value)
-    notify('Draft recovered. Save manually to write to disk.', 'warning')
+    notify('Draft recovered. Save manually to apply your edits.', 'warning')
   }
   activate(d, line)
 }
 export function automatic(d: Doc) {
   if (settings.getState().autoSave && present(d) && d.modified && !d.blocked) run(() => save(d, true))
 }
-const same = (a: Disk, b: Disk) => a.value === b.value && a.bom === b.bom
+const same = (a: Disk, b: Disk) =>
+  a.value === b.value &&
+  a.bom === b.bom &&
+  a.version?.id === b.version?.id &&
+  a.version?.revision === b.version?.revision
 async function reconcile(d: Doc, writing: boolean) {
   const fs = workspace.getState().fs!
   let current: Disk
@@ -239,14 +243,14 @@ async function reconcile(d: Doc, writing: boolean) {
     await fs.create({ path: d.path, dir: false })
     const created = await disk(d.path)
     if (created.value || created.bom) throw Error('New file already changed. Retry Save.', { cause: e })
-    return true
+    return created
   }
   if (!d.missing && same(current, d.baseline)) {
     if (!writing && !d.modified) {
       d.blocked = false
       d.status = 'saved'
     }
-    return writing
+    return writing ? current : false
   }
   d.blocked = true
   d.status = 'conflict'
@@ -254,16 +258,16 @@ async function reconcile(d: Doc, writing: boolean) {
   let choice
   do {
     choice = await ask(
-      'File changed on disk',
-      d.path + ' · Disk on left, editor on right. Reload discards your edits.',
-      ['Compare Changes', 'Reload from Disk', 'Overwrite', 'Cancel'],
+      fs.owner ? 'File changed on server' : 'File changed on disk',
+      d.path + ' · Saved version on left, editor on right. Reload discards your edits.',
+      ['Compare Changes', fs.owner ? 'Reload from Server' : 'Reload from Disk', 'Overwrite', 'Cancel'],
       {
         diff: choice === 'Compare Changes' ? [current.value, d.model.getValue()] : undefined,
         download: () => downloadRecovery(d),
       },
     )
   } while (choice === 'Compare Changes')
-  if (choice === 'Reload from Disk') {
+  if (choice === 'Reload from Disk' || choice === 'Reload from Server') {
     d.baseline = current
     d.missing = d.blocked = false
     d.model.setValue(current.value)
@@ -273,23 +277,31 @@ async function reconcile(d: Doc, writing: boolean) {
   }
   if (
     choice !== 'Overwrite' ||
-    (await ask('Overwrite disk version?', d.path, ['Overwrite', 'Cancel'])) !== 'Overwrite'
+    (await ask(fs.owner ? 'Overwrite server version?' : 'Overwrite disk version?', d.path, [
+      'Overwrite',
+      'Cancel',
+    ])) !== 'Overwrite'
   )
     return false
-  if (!same(current, await disk(d.path))) throw Error('Disk changed again. Retry Save.')
-  return true
+  if (!same(current, await disk(d.path))) throw Error('File changed again. Retry Save.')
+  return current
 }
 export async function save(d: Doc, auto = false, inspect = false) {
   if (!present(d) || (auto && d.blocked)) return false
   if (!inspect) d.auto()
   try {
-    if (!(await reconcile(d, !inspect && d.modified))) return !d.modified && d.status !== 'conflict'
+    const expected = await reconcile(d, !inspect && d.modified)
+    if (!expected) return !d.modified && d.status !== 'conflict'
     const value = d.model.getValue(),
       bom = d.bom
     d.status = 'saving'
     update()
-    await workspace.getState().fs!.write(d.path, (bom ? '\uFEFF' : '') + value)
-    d.baseline = { value, bom, time: Date.now() }
+    const fs = workspace.getState().fs!
+    const output = (bom ? '\uFEFF' : '') + value
+    const version = expected.version
+      ? await fs.write(d.path, output, expected)
+      : await fs.write(d.path, output)
+    d.baseline = { value, bom, time: Date.now(), ...(version ? { version } : {}) }
     d.missing = d.blocked = false
     d.status = d.modified ? 'unsaved' : 'saved'
     d.schedule()
