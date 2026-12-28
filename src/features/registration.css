@@ -39,3 +39,62 @@
     padding-inline: 4px;
   }
 }
+
+.registration:has(.projectPicker) {
+  width: min(510px, 94vw);
+}
+.projectPicker {
+  display: grid;
+  gap: 12px;
+  margin-block: 18px;
+  padding-block: 15px;
+  border-block: 1px solid var(--line);
+}
+.projectPicker h4,
+.projectPicker form,
+.projectList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.projectPicker h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.projectPicker input {
+  min-width: 0;
+}
+.registration .projectPicker form button.primary {
+  color: white;
+}
+.projectList {
+  max-height: 32dvh;
+  overflow: auto;
+}
+.projectList > div {
+  padding: 5px 0;
+}
+.projectList > div + div {
+  border-top: 1px solid var(--line);
+}
+.projectList svg {
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+}
+.projectList small {
+  color: var(--secondary);
+  font-size: 11px;
+}
+
+.registration .projectPicker form button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.projectList small {
+  white-space: nowrap;
+}
+.registration .projectPicker form input {
+  flex: 1;
+  width: auto;
+}

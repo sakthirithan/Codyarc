@@ -4,7 +4,7 @@ import { buildArchive, defaultExclusions, scanArchive, type Plan } from '../serv
 import { reason, workspace } from '../stores'
 
 export function WorkspaceZip({ close }: { close: () => void }) {
-  const root = workspace((s) => s.fs?.root)
+  const root = workspace((s) => s.fs?.local)
   const [exclude, setExclude] = useState(defaultExclusions)
   const [plan, setPlan] = useState<Plan>()
   const [url, setUrl] = useState('')
