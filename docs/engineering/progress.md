@@ -29,8 +29,22 @@ A dry run surfaced a CI timeout conflict with the new PostgreSQL service. Preser
 - Passed the default and registration-enabled frontend builds, API build, migration replay, six nested database/API cases and one additional registration browser case with SMTP on loopback. The disposable PostgreSQL instance was stopped.
 - Verification was automated. The file picker used browser origin-private storage. Real OS permissions, native installation, external delivery, deployed infrastructure, penetration testing, production performance and user acceptance remain unverified. No production artifacts were published.
 
+## Local website integration
+
+The subsequent direction authorized local integration without further pull requests. `integration/working-website` includes the five tested branches above. Protected develop and main remain unchanged. The original five PRs remain separate from this integration branch. No deployment, release approval or tag has occurred.
+
+| Topic              | Code, decisions and evidence                                                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| password-sessions  | Session migration, apps/api/src/sessions.ts, Account.tsx and account.ts. Login, restore, CSRF, expiry and revocation verified with database and browser tests.                           |
+| local-web-host     | scripts/start-local.ps1, apps/api/local.mjs, Registration.tsx. The loopback host serves production-built assets and forwards test codes to an in-memory development inbox.               |
+| private-workspaces | Workspace and Entry migration and apps/api/src/workspaces.ts. Owner authorization, hierarchy, quota, concurrent stale writes and recursive copy, move and deletion covered by API tests. |
+| workspace-editor   | Projects.tsx, services/project.ts, provider and save changes. Two distinct browser contexts signed in, opened the same project and handled a conflicting edit.                           |
+| server-zip         | Snapshot operation, WorkspaceZip.tsx and archive.ts. A browser test verified downloaded bytes. An access-denial test covers another owner's snapshot.                                    |
+
+Verification on the local website included registration through the test inbox, private file creation and save, ZIP comparison, session restoration and sign-out. Disposable accounts were removed. Checked the welcome, editor and project picker in Chrome. The development host and data stay on this machine. See the [operator guide](../local-website.md) and [API contract](../../apps/api/README.md) for use and limitations.
+
+The combined website passed 56 Vitest cases, eight nested API cases, one two-context account and editor browser test, and both builds. The guest editor suite contains 16 browser cases. Vitest line coverage was 35.55%. No production SMTP, public cloud, performance or independent security review has been verified.
+
 ## Next work
 
-1. A second eligible reviewer must review the open PRs. The repository currently has only the author as collaborator. Start with the delivery checks. After every integration, refresh remaining topic branches with updated develop, rerun checks and obtain fresh review before each merge. Never force-push.
-2. After registration is on develop, start a separate password sign-in and session branch from updated develop. Add CSRF protection, expiration and revocation tests. Continue with the [delivery sequence](implementation-plan.md) and update [traceability](requirements-traceability.md).
-3. Stages 02 and 04 are partial. The other product stages and final integration remain outstanding. Rerun all required checks on integrated develop before a release PR. No approval, release merge, tag or deployment has occurred.
+Stages 02 and 04 remain partial. Continue P0.2 with password recovery, account management and explicit project import. Add account-bound authorization for shared workspaces before collaboration. Offline replicas, distributed sync and all later product stages remain open. See the [delivery sequence](implementation-plan.md). Do not infer a production release from the local integration result.

@@ -1,6 +1,6 @@
-# Verified email registration
+# CodyArc development API
 
-This P0.2 slice registers an email address, display name and password. There is no login session, password reset or cloud project access yet. Local editing stays anonymous and does not read these accounts.
+This branch supports registration, sessions and private projects. For the Windows development host use the [website guide](../../docs/local-website.md). For an independent API process follow the instructions below. Local folders remain available without authentication. Password reset, external identities, sharing and collaboration are pending.
 
 ## Local setup
 
@@ -19,7 +19,7 @@ npm run build
 npm run dev
 ```
 
-In another shell from the root enable the public UI switch and use the default development port. The Vite registration proxy targets 127.0.0.1 port 4100.
+In another shell from the root enable the public UI switch and use the default development port. The Vite API proxy targets 127.0.0.1 port 4100.
 
 ```powershell
 $env:VITE_EMAIL_REGISTRATION='1'
@@ -53,3 +53,27 @@ npm run test:browser
 Tests run SMTP on an ephemeral localhost port, exercise real HTTP requests, and clean up their own generated user. Expired counters are normally swept by the running API. Start a fresh isolated database for repeated load runs. The browser test uses the root Playwright installation. The production web build must be regenerated without the flag to restore the local-only UI.
 
 Prisma CLI dependencies effect and mysql2 are overridden to patched compatible versions. MySQL is not used by the application.
+
+## Sessions and private workspaces
+
+All routes are under `/api/v1`. Clients send JSON with the exact configured Origin for mutations. Sign in via `POST /auth/login` with email and password. The response includes a public user profile and CSRF token. The seven-day session cookie is HttpOnly and SameSite Strict, with Secure and the __Host- prefix on HTTPS. PostgreSQL stores a digest of the session credential. `GET /auth/session` restores the profile and token. Send the session cookie and `X-CSRF-Token` on all protected POSTs. `POST /auth/logout` accepts an empty object or `{"all":true}`. Invalid credentials yield 401. Rate limits yield 429.
+
+| Method and path       | Request and result                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| GET /workspaces       | Owned projects, last modification first, with entry counts                                 |
+| POST /workspaces      | A name creates an empty private project and returns its ID                                 |
+| POST /workspaces/{id} | An operation object with the op field below. A missing or unauthorized project returns 404 |
+
+| op       | Fields                   | Result                                                                                                   |
+| -------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| list     | path, empty for root     | Immediate entries with relative paths and directory flags                                                |
+| read     | path                     | Entry ID, text, revision and directory flag, or null if missing                                          |
+| create   | path, dir                | Empty file or folder                                                                                     |
+| write    | path, id, revision, text | Next revision. A stale ID or revision returns 409                                                        |
+| transfer | path, to, move           | Move a subtree with stable IDs or copy with fresh IDs                                                    |
+| remove   | path                     | Delete a file or subtree                                                                                 |
+| snapshot | None                     | All saved paths, directory flags and text in one owner-authorized read. The browser filters the download |
+| rename   | name                     | Updated project                                                                                          |
+| delete   | name                     | Delete only if the name still matches                                                                    |
+
+Project operations acquire the owner's workspace row lock inside a transaction. The browser passes the validated read version into each write. Metadata edits are serialized but lack a separate multi-client structural conflict protocol. Limits return 413. Invalid inputs return 400. See the registration OpenAPI file for the email challenge contract and the tests in tests/registration.test.ts and tests/browser.test.ts for request examples.
