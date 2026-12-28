@@ -1,3 +1,4 @@
+import { showAccount } from '../services/account'
 import { useRef, useState, useEffect, type FormEvent } from 'react'
 import { MailCheck, UserPlus } from 'lucide-react'
 import './registration.css'
@@ -96,7 +97,16 @@ export function Registration() {
               <p>
                 Your email is verified. You can continue working locally. This step does not sign you in.
               </p>
-              <button className="primary" onClick={() => dialog.current?.close()}>
+              <button
+                className="primary"
+                onClick={() => {
+                  dialog.current?.close()
+                  showAccount()
+                }}
+              >
+                Sign in now
+              </button>
+              <button className="secondary" onClick={() => dialog.current?.close()}>
                 Continue locally
               </button>
             </>
