@@ -1,3 +1,4 @@
+import { workspaces } from './workspaces.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { Router, type Request } from 'express'
 import { hash, verify } from 'argon2'
@@ -92,5 +93,6 @@ export function accounts(db: Database, origin: string) {
     })
     res.clearCookie(name, options).sendStatus(204)
   })
+  api.use('/workspaces', workspaces(db))
   return api
 }
