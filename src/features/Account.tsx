@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react'
+import { CircleUserRound, X } from 'lucide-react'
+import { account, api, restoreSession, showAccount, type Session } from '../services/account'
+import { reason } from '../stores'
+import { Registration } from './Registration'
+export function Account() {
+  const { session, open } = account()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    void restoreSession()
+  }, [])
+  useEffect(() => {
+    if (open) dialog.current?.showModal()
+    else dialog.current?.close()
+  }, [open])
+  function close() {
+    account.setState({ open: false })
+    setError('')
+  }
+  async function submit(values: object) {
+    setError('')
+    setBusy(true)
+    try {
+      if (session) {
+        await api('auth/logout', values)
+        account.setState({ session: undefined })
+        close()
+      } else {
+        const result = await api<Session>('auth/login', values)
+        account.setState({ session: result })
+      }
+    } catch (e) {
+      setError(reason(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      {!session && <Registration />}
+      <button
+        title={session ? 'Account' : 'Sign in'}
+        aria-label={session ? 'Account' : 'Sign in'}
+        onClick={showAccount}
+      >
+        <CircleUserRound size={17} />
+        <span className="hidden lg:inline">{session ? 'Account' : 'Sign in'}</span>
+      </button>
+      <dialog className="registration" aria-label="CodyArc account" ref={dialog} onClose={close}>
+        <div className="modal">
+          <h3>
+            <CircleUserRound size={19} />
+            {session ? session.user.displayName : 'Sign in to CodyArc'}
+            <button className="ml-auto" aria-label="Close account" onClick={close}>
+              <X size={16} />
+            </button>
+          </h3>
+          {open &&
+            (session ? (
+              <>
+                <p>{session.user.email}</p>
+                <div className="flex gap-2 mt-4 flex-wrap">
+                  <button disabled={busy} className="secondary" onClick={() => submit({})}>
+                    Sign out
+                  </button>
+                  <button disabled={busy} className="secondary" onClick={() => submit({ all: true })}>
+                    Sign out everywhere
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void submit(Object.fromEntries(new FormData(e.currentTarget)))
+                }}
+              >
+                <label>
+                  Email address
+                  <input name="email" type="email" required autoComplete="email" />
+                </label>
+                <label>
+                  Password
+                  <input name="password" type="password" required autoComplete="current-password" />
+                </label>
+                <button className="primary" type="submit" disabled={busy}>
+                  {busy ? 'Signing in…' : 'Sign in'}
+                </button>
+              </form>
+            ))}
+          {error && <p role="alert">{error}</p>}
+        </div>
+      </dialog>
+    </>
+  )
+}

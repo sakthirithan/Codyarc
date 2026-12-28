@@ -1,3 +1,4 @@
+import { accounts } from './sessions.js'
 import { randomUUID } from 'node:crypto'
 import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
@@ -57,6 +58,7 @@ export function createApp(db: Database, origin: string, send: SendCode, log: Log
       hashing--
     }
   })
+  app.use('/api/v1', accounts(db, origin))
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found' })
   })
