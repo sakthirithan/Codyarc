@@ -136,6 +136,19 @@ export function Registration() {
                     Check <strong>{email}</strong> for a 15-minute registration code. Existing accounts
                     cannot be replaced.
                   </p>
+                  {import.meta.env.VITE_LOCAL_INBOX === '1' && (
+                    <p>
+                      Local development only. No email is sent externally.{' '}
+                      <a
+                        className="underline"
+                        href="http://127.0.0.1:18025/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open test inbox
+                      </a>
+                    </p>
+                  )}
                   <label>
                     Verification code
                     <input
