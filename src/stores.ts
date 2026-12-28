@@ -104,17 +104,23 @@ type Dialog = {
   message: string
   actions: string[]
   diff?: string[]
+  download?: () => void
   resolve: (s: string) => void
 }
 export const dialog = create<{ current?: Dialog }>(() => ({}))
-export function ask(title: string, message: string, actions = ['OK'], diff?: string[]) {
+export function ask(
+  title: string,
+  message: string,
+  actions = ['OK'],
+  options: Pick<Dialog, 'diff' | 'download'> = {},
+) {
   return new Promise<string>((resolve) =>
     dialog.setState({
       current: {
         title,
         message,
         actions,
-        diff,
+        ...options,
         resolve: (s) => {
           dialog.setState({ current: undefined })
           resolve(s)

@@ -17,6 +17,7 @@ import {
   automatic,
   closeDocs,
   docs,
+  downloadRecovery,
   editor,
   openFile,
   run,
@@ -34,6 +35,7 @@ export const menus = {
     'Reconnect Folder',
     'Save',
     'Save All',
+    'Download Recovery Copy',
     'Auto Save',
     'Close Editor',
     'Close Folder',
@@ -154,6 +156,7 @@ export const commands: Record<string, () => unknown> = {
     run(() => save(d))
   },
   'Save All': () => run(() => saveAll()),
+  'Download Recovery Copy': () => downloadRecovery(active()),
   'Auto Save': () => {
     toggle('autoSave')()
     editor?.focus()
@@ -220,7 +223,16 @@ export function enabled(name: string) {
   if (name === 'Next Tab' || name === 'Previous Tab') return docs().length > 1
   if (name === 'Open Folder') return supported
   if (name === 'Open Recent') return supported && !!w.recent.length
-  if ([...menus.Edit, ...menus.Selection, ...tabItems, 'Save', 'Save All'].includes(name))
+  if (
+    [
+      ...menus.Edit,
+      ...menus.Selection,
+      ...tabItems,
+      'Save',
+      'Save All',
+      'Download Recovery Copy',
+    ].includes(name)
+  )
     return !!active()
   if (['Rename', 'Delete', 'Copy Relative Path', 'Copy Entry', 'Cut Entry'].includes(name))
     return !!w.fs && !!e.path
