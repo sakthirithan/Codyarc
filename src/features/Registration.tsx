@@ -1,10 +1,12 @@
 import { showAccount } from '../services/account'
-import { useRef, useState, useEffect, type FormEvent } from 'react'
+import { useRef, useState, useEffect, type RefObject, type FormEvent } from 'react'
 import { MailCheck, UserPlus } from 'lucide-react'
 import './registration.css'
 
-export function Registration() {
-  const dialog = useRef<HTMLDialogElement>(null)
+export function Registration({ recovery }: { recovery?: RefObject<HTMLDialogElement | null> }) {
+  const heading = recovery ? 'reset-heading' : 'registration-heading'
+  const ownDialog = useRef<HTMLDialogElement>(null)
+  const dialog = recovery ?? ownDialog
   const pending = useRef<AbortController | null>(null)
   const [email, setEmail] = useState(''),
     [step, setStep] = useState<'email' | 'verify' | 'done'>('email')
@@ -29,14 +31,18 @@ export function Registration() {
     setError('')
     setBusy(true)
     try {
-      const result = await fetch('/api/v1/auth/registration' + (confirm ? '/confirm' : ''), {
-        method: 'POST',
-        credentials: 'omit',
-        redirect: 'error',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
-      })
+      const result = await fetch(
+        (recovery ? '/api/v1/auth/password-reset' : '/api/v1/auth/registration') +
+          (confirm ? '/confirm' : ''),
+        {
+          method: 'POST',
+          credentials: 'omit',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
+        },
+      )
       if (controller.signal.aborted) return
       if (result.status === 429) {
         setError('Too many requests. Try again in 15 minutes.')
@@ -44,22 +50,26 @@ export function Registration() {
       }
       if (result.status === 400) {
         setError(
-          confirm
-            ? 'Cannot create this account. Check your code and password, or use another address.'
-            : 'Check the email address.',
+          confirm && recovery
+            ? 'Check the code and password, or request another code.'
+            : confirm
+              ? 'Cannot create this account. Check your code and password, or use another address.'
+              : 'Check the email address.',
         )
         return
       }
       if (
-        result.status !== (confirm ? 201 : 202) ||
-        (await result.json()).status !== (confirm ? 'registered' : 'requested')
+        result.status !== (confirm ? (recovery ? 200 : 201) : 202) ||
+        (await result.json()).status !== (confirm ? (recovery ? 'reset' : 'registered') : 'requested')
       )
         throw Error('Service unavailable')
       if (!controller.signal.aborted) setStep(confirm ? 'done' : 'verify')
     } catch {
       if (!controller.signal.aborted)
         setError(
-          'Registration could not be confirmed. Check your connection and try again. Your local files are unaffected.',
+          recovery
+            ? 'Could not confirm the reset. Check your connection and try again.'
+            : 'Registration could not be confirmed. Check your connection and try again. Your local files are unaffected.',
         )
     } finally {
       if (pending.current === controller) {
@@ -70,33 +80,38 @@ export function Registration() {
   }
   return (
     <>
-      <button
-        title="Create account"
-        aria-label="Create account"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <UserPlus size={17} />
-        <span className="hidden xl:inline">Create account</span>
-      </button>
-      <dialog
-        className="registration"
-        aria-labelledby="registration-heading"
-        ref={dialog}
-        onClose={reset}
-      >
+      {!recovery && (
+        <button
+          title="Create account"
+          aria-label="Create account"
+          onClick={() => dialog.current?.showModal()}
+        >
+          <UserPlus size={17} />
+          <span className="hidden xl:inline">Create account</span>
+        </button>
+      )}
+      <dialog className="registration" aria-labelledby={heading} ref={dialog} onClose={reset}>
         <div className="modal">
-          <h3 id="registration-heading">
+          <h3 id={heading}>
             <MailCheck size={20} />
-            {step === 'done'
-              ? 'Account created'
-              : step === 'verify'
-                ? 'Verify your email'
-                : 'Create a CodyArc account'}
+            {recovery
+              ? step === 'done'
+                ? 'Password reset'
+                : step === 'verify'
+                  ? 'Choose a new password'
+                  : 'Reset your password'
+              : step === 'done'
+                ? 'Account created'
+                : step === 'verify'
+                  ? 'Verify your email'
+                  : 'Create a CodyArc account'}
           </h3>
           {step === 'done' ? (
             <>
               <p>
-                Your email is verified. You can continue working locally. This step does not sign you in.
+                {recovery
+                  ? 'All sessions have been signed out. Sign in again with your new password.'
+                  : 'Your email is verified. You can continue working locally. This step does not sign you in.'}
               </p>
               <button
                 className="primary"
@@ -107,17 +122,20 @@ export function Registration() {
               >
                 Sign in now
               </button>
-              <button className="secondary" onClick={() => dialog.current?.close()}>
-                Continue locally
-              </button>
+              {!recovery && (
+                <button className="secondary" onClick={() => dialog.current?.close()}>
+                  Continue locally
+                </button>
+              )}
             </>
           ) : (
             <form onSubmit={submit} key={step}>
               {step === 'email' ? (
                 <>
                   <p>
-                    You can edit locally without an account. Registration sends only your account details
-                    and keeps your project files on this device.
+                    {recovery
+                      ? 'Enter your account email to request a single-use password reset code.'
+                      : 'You can edit locally without an account. Registration sends only your account details and keeps your project files on this device.'}
                   </p>
                   <label>
                     Email address
@@ -134,8 +152,17 @@ export function Registration() {
               ) : (
                 <>
                   <p>
-                    Check <strong>{email}</strong> for a 15-minute registration code. Existing accounts
-                    cannot be replaced.
+                    {recovery ? (
+                      <>
+                        If <strong>{email}</strong> has a CodyArc account, check its inbox for a code. It
+                        expires in 15 minutes. Resetting your password signs you out everywhere.
+                      </>
+                    ) : (
+                      <>
+                        Check <strong>{email}</strong> for a 15-minute registration code. Existing
+                        accounts cannot be replaced.
+                      </>
+                    )}
                   </p>
                   {import.meta.env.VITE_LOCAL_INBOX === '1' && (
                     <p>
@@ -161,12 +188,14 @@ export function Registration() {
                       spellCheck={false}
                     />
                   </label>
+                  {!recovery && (
+                    <label>
+                      Display name
+                      <input name="displayName" autoComplete="nickname" required maxLength={80} />
+                    </label>
+                  )}
                   <label>
-                    Display name
-                    <input name="displayName" autoComplete="nickname" required maxLength={80} />
-                  </label>
-                  <label>
-                    Password
+                    {recovery ? 'New password' : 'Password'}
                     <input
                       name="password"
                       autoComplete="new-password"
@@ -195,7 +224,13 @@ export function Registration() {
                   Cancel
                 </button>
                 <button className="primary" type="submit" disabled={busy}>
-                  {busy ? 'Please wait…' : step === 'email' ? 'Send code' : 'Verify and create account'}
+                  {busy
+                    ? 'Please wait…'
+                    : step === 'email'
+                      ? 'Send code'
+                      : recovery
+                        ? 'Reset password'
+                        : 'Verify and create account'}
                 </button>
               </div>
             </form>

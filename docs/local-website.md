@@ -11,6 +11,8 @@ Open [CodyArc](http://127.0.0.1:4100). Use the Create account button, enter a te
 
 The account session expires after seven days. Signing out clears the session on the server. Sign out everywhere revokes the account's other sessions as well. Local folder access remains optional.
 
+To recover a test account, choose **Sign in → Forgot password?** and enter the account email. Copy the latest code from the test inbox. Choose a new password within 15 minutes and sign in again. The reset invalidates all earlier sessions. Anyone with access to this development inbox can reset test accounts.
+
 ## Editing a project
 
 After signing in, enter a project name and choose **Create**. Use **New File** or **New Folder** in Explorer. Save with Ctrl+S or wait for Auto Save. The footer identifies server and local workspaces. Open **Projects** to find a saved project or sign out. Use **File → Close Folder** before renaming or permanently deleting the current project.

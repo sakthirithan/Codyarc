@@ -1,6 +1,10 @@
 # CodyArc development API
 
-This branch supports registration, sessions and private projects. For the Windows development host use the [website guide](../../docs/local-website.md). For an independent API process follow the instructions below. Local folders remain available without authentication. Password reset, external identities, sharing and collaboration are pending.
+This branch supports registration, sessions and private projects. For the Windows development host use the [website guide](../../docs/local-website.md). For an independent API process follow the instructions below. Local folders remain available without authentication. External identities are pending.
+
+## Password recovery
+
+POST /api/v1/auth/password-reset with email. The API accepts valid requests before looking up the address. A matching account can receive up to three reset codes in 15 minutes. Delivery runs in process and may be interrupted during a restart. POST /api/v1/auth/password-reset/confirm with email, code and password. A valid, single-use code allows a password change within 15 minutes and revokes all sessions and sibling codes in one transaction. Registration and reset codes are separate. Sign in again after the reset.
 
 ## Local setup
 

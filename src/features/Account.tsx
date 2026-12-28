@@ -10,6 +10,7 @@ import { reason } from '../stores'
 import { Registration } from './Registration'
 export function Account() {
   const { session, open } = account()
+  const resetDialog = useRef<HTMLDialogElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -84,28 +85,42 @@ export function Account() {
                 </div>
               </>
             ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void submit(Object.fromEntries(new FormData(e.currentTarget)))
-                }}
-              >
-                <label>
-                  Email address
-                  <input name="email" type="email" required autoComplete="email" />
-                </label>
-                <label>
-                  Password
-                  <input name="password" type="password" required autoComplete="current-password" />
-                </label>
-                <button className="primary" type="submit" disabled={busy}>
-                  {busy ? 'Signing in…' : 'Sign in'}
+              <>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void submit(Object.fromEntries(new FormData(e.currentTarget)))
+                  }}
+                >
+                  <label>
+                    Email address
+                    <input name="email" type="email" required autoComplete="email" />
+                  </label>
+                  <label>
+                    Password
+                    <input name="password" type="password" required autoComplete="current-password" />
+                  </label>
+                  <button className="primary" type="submit" disabled={busy}>
+                    {busy ? 'Signing in…' : 'Sign in'}
+                  </button>
+                </form>
+                <button
+                  type="button"
+                  className="underline mt-3"
+                  disabled={busy}
+                  onClick={() => {
+                    setError('')
+                    resetDialog.current?.showModal()
+                  }}
+                >
+                  Forgot password?
                 </button>
-              </form>
+              </>
             ))}
           {error && <p role="alert">{error}</p>}
         </div>
       </dialog>
+      {open && !session && <Registration recovery={resetDialog} />}
     </>
   )
 }
