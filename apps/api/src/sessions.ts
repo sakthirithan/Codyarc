@@ -1,0 +1,96 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { Router, type Request } from 'express'
+import { hash, verify } from 'argon2'
+import { z } from 'zod'
+import { admit, requestSchema } from './registration.js'
+import type { Database } from './database.js'
+import { json } from 'express'
+
+const login = requestSchema.extend({ password: z.string().min(1).max(128) })
+const token = () => randomBytes(32).toString('base64url')
+const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+const profile = { id: true, displayName: true, email: true }
+const age = 7 * 24 * 60 * 60 * 1000
+let fallback: Promise<string> | undefined
+export function accounts(db: Database, origin: string) {
+  const api = Router()
+  const secure = origin.startsWith('https:')
+  const name = secure ? '__Host-codyarc' : 'codyarc'
+  const options = { httpOnly: true, secure, sameSite: 'strict' as const, path: '/' }
+  const read = (req: Request) => {
+    const value = req
+      .get('cookie')
+      ?.split(';')
+      .map((v) => v.trim())
+      .find((v) => v.startsWith(name + '='))
+      ?.slice(name.length + 1)
+    return value && /^[\w-]{43}$/.test(value) ? digest(value) : undefined
+  }
+  api.use((req, res, next) => {
+    if (req.method !== 'GET') {
+      if (req.get('Origin') !== origin || req.get('Sec-Fetch-Site') === 'cross-site')
+        return res.status(403).json({ error: 'origin_denied' })
+      if (!req.is('application/json')) return res.status(415).json({ error: 'json_required' })
+    }
+    next()
+  })
+  let pending = 0
+  api.post('/auth/login', json({ limit: '4kb', inflate: false }), async (req, res) => {
+    const body = login.safeParse(req.body)
+    if (!body.success) return res.status(400).json({ error: 'invalid_body' })
+    const { email, password } = body.data
+    if (
+      !(await admit(db, 'login-ip', req.ip ?? 'unknown', 60)) ||
+      !(await admit(db, 'login-address', email, 12))
+    )
+      return res.status(429).json({ error: 'rate_limited' })
+    if (pending >= 4) return res.status(503).json({ error: 'temporarily_unavailable' })
+    pending++
+    try {
+      const user = await db.user.findUnique({
+        where: { email },
+        select: { ...profile, passwordHash: true },
+      })
+      fallback ??= hash(token(), { memoryCost: 65536, timeCost: 3, parallelism: 1 })
+      const ok = await verify(user?.passwordHash ?? (await fallback), password)
+      if (!ok || !user) return res.status(401).json({ error: 'invalid_credentials' })
+      const raw = token(),
+        csrf = token(),
+        previous = read(req)
+      await db.$transaction(async (tx) => {
+        if (previous) await tx.session.deleteMany({ where: { digest: previous } })
+        await tx.session.create({
+          data: { digest: digest(raw), csrf, userId: user.id, expiresAt: new Date(Date.now() + age) },
+        })
+      })
+      res.cookie(name, raw, { ...options, maxAge: age })
+      res.json({ user: { id: user.id, displayName: user.displayName, email: user.email }, csrf })
+    } finally {
+      pending--
+    }
+  })
+  api.use(async (req, res, next) => {
+    const key = read(req)
+    const session = key
+      ? await db.session.findUnique({ where: { digest: key }, include: { user: { select: profile } } })
+      : null
+    if (!session || session.expiresAt <= new Date()) return res.status(401).json({ error: 'signed_out' })
+    if (req.method !== 'GET' && req.get('X-CSRF-Token') !== session.csrf)
+      return res.status(403).json({ error: 'csrf' })
+    res.locals.userId = session.userId
+    res.locals.session = session
+    next()
+  })
+  api.get('/auth/session', (_req, res) => {
+    const { user, csrf } = res.locals.session
+    res.json({ user, csrf })
+  })
+  api.post('/auth/logout', json({ limit: '1kb' }), async (req, res) => {
+    await db.session.deleteMany({
+      where:
+        req.body?.all === true ? { userId: res.locals.userId } : { digest: res.locals.session.digest },
+    })
+    res.clearCookie(name, options).sendStatus(204)
+  })
+  return api
+}

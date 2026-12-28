@@ -103,6 +103,74 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
       assert.equal(messages.length, 2)
     },
   )
+  await t.test(
+    'sessions require valid credentials, origin and CSRF, expire and support revocation',
+    async () => {
+      const auth = '/api/v1/auth/'
+      const first = request.agent(app),
+        second = request.agent(app)
+      await first
+        .post(auth + 'login')
+        .set('Origin', 'https://other.test')
+        .send({ email, password })
+        .expect(403)
+      await first
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password: 'wrong' })
+        .expect(401)
+      const result = await first
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(200)
+      assert.match(result.headers['set-cookie'][0], /HttpOnly/)
+      assert.match(result.headers['set-cookie'][0], /SameSite=Strict/)
+      assert.equal(result.body.user.passwordHash, undefined)
+      const signed = await second
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(200)
+      await first.get(auth + 'session').expect(200)
+      await first
+        .post(auth + 'logout')
+        .set('Origin', origin)
+        .send({})
+        .expect(403)
+      await first
+        .post(auth + 'logout')
+        .set('Origin', origin)
+        .set('X-CSRF-Token', result.body.csrf)
+        .send({})
+        .expect(204)
+      await first.get(auth + 'session').expect(401)
+      await second.get(auth + 'session').expect(200)
+      await first
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(200)
+      await second
+        .post(auth + 'logout')
+        .set('Origin', origin)
+        .set('X-CSRF-Token', signed.body.csrf)
+        .send({ all: true })
+        .expect(204)
+      await first.get(auth + 'session').expect(401)
+      await second.get(auth + 'session').expect(401)
+      const again = await first
+        .post(auth + 'login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(200)
+      await db.session.updateMany({
+        where: { userId: again.body.user.id },
+        data: { expiresAt: new Date(0) },
+      })
+      await first.get(auth + 'session').expect(401)
+    },
+  )
   await t.test('atomic rate limit is shared under contention', async () => {
     const key = randomUUID()
     const results = await Promise.all(Array.from({ length: 12 }, () => admit(db, 'test', key, 3)))

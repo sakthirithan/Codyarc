@@ -9,6 +9,7 @@ datasource db {
 }
 
 model User {
+  sessions Session[]
   id              String   @id @default(uuid()) @db.Uuid
   email           String   @unique @db.VarChar(254)
   displayName     String   @db.VarChar(80)
@@ -27,5 +28,16 @@ model RegistrationLimit {
   key       String @id @db.Char(64)
   expiresAt DateTime @db.Timestamptz(3)
   count     Int
+  @@index([expiresAt])
+}
+
+
+model Session {
+  digest String @id @db.Char(64)
+  csrf String
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([userId])
   @@index([expiresAt])
 }

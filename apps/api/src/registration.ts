@@ -78,5 +78,6 @@ export async function expire(db: Database) {
   await db.$transaction([
     db.registration.deleteMany({ where: { expiresAt } }),
     db.registrationLimit.deleteMany({ where: { expiresAt } }),
+    db.session.deleteMany({ where: { expiresAt } }),
   ])
 }
