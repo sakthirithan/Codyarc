@@ -62,6 +62,10 @@ The combined application passed both builds, format, lint, type checks, 56 Vites
 
 See [collaboration](collaboration.md) for storage, recovery, authorization and consistency tradeoffs. The [traceability matrix](requirements-traceability.md) records partial coverage.
 
+## Account profile
+
+Profile.tsx, Account.tsx and registration.css expose display-name changes, initials, verification status and storage under Projects. GET and POST /account/profile in sessions.ts reuse the existing User, Workspace and Entry records. Reads aggregate current owned text in a single snapshot. Edits check the previous name. Database tests cover byte accounting, authorization, invalid fields and competing name changes. Browser coverage exercises the profile and returns to Projects.
+
 ## Next work
 
-Complete account management, OAuth and project import. Extend offline synchronization to structural operations with a recovery UI. Test production capacity, isolation, backups and failure recovery. Isolated execution, GitHub project synchronization and subsequent product milestones remain open. See the [delivery sequence](implementation-plan.md).
+Continue with signed-in password changes, account export and deletion, OAuth and project import. Extend offline synchronization to structural operations with a recovery UI. Test production capacity, isolation, backups and failure recovery. Isolated execution, GitHub project synchronization and subsequent product milestones remain open. See the [delivery sequence](implementation-plan.md).

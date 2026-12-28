@@ -1,3 +1,4 @@
+import { Profile } from './Profile'
 import { Sessions } from './Sessions'
 import { incoming } from './Sharing'
 import { Projects } from './Projects'
@@ -13,7 +14,7 @@ export function Account() {
   const { session, open } = account()
   const resetDialog = useRef<HTMLDialogElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
-  const [devices, setDevices] = useState(false)
+  const [panel, setPanel] = useState<'projects' | 'devices' | 'profile'>('projects')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -26,7 +27,7 @@ export function Account() {
     else dialog.current?.close()
   }, [open])
   function close() {
-    setDevices(false)
+    setPanel('projects')
     account.setState({ open: false })
     setError('')
   }
@@ -77,14 +78,21 @@ export function Account() {
             (session ? (
               <>
                 <p>{session.user.email}</p>
-                {devices ? (
-                  <Sessions back={() => setDevices(false)} />
+                {panel === 'profile' ? (
+                  <Profile session={session} back={() => setPanel('projects')} />
+                ) : panel === 'devices' ? (
+                  <Sessions back={() => setPanel('projects')} />
                 ) : (
                   <Projects owner={session.user.id} close={close} />
                 )}
                 <div className="flex gap-2 mt-4 flex-wrap">
-                  {!devices && (
-                    <button disabled={busy} className="secondary" onClick={() => setDevices(true)}>
+                  {panel === 'projects' && (
+                    <button disabled={busy} className="secondary" onClick={() => setPanel('profile')}>
+                      Profile
+                    </button>
+                  )}
+                  {panel === 'projects' && (
+                    <button disabled={busy} className="secondary" onClick={() => setPanel('devices')}>
                       Active sessions
                     </button>
                   )}

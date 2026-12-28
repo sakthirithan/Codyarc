@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { Router, type Request } from 'express'
 import { hash, verify } from 'argon2'
 import { z } from 'zod'
-import { admit, requestSchema } from './registration.js'
+import { admit, requestSchema, confirmSchema } from './registration.js'
 import type { Database } from './database.js'
 import { json } from 'express'
 
@@ -33,6 +33,7 @@ function deviceLabel(agent = '') {
   return platform ? browser + ' on ' + platform : browser
 }
 
+const profileEdit = confirmSchema.pick({ displayName: true }).extend({ previous: z.string().max(80) })
 const login = requestSchema.extend({ password: z.string().min(1).max(128) })
 const token = () => randomBytes(32).toString('base64url')
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -125,6 +126,36 @@ export function accounts(db: Database, origin: string) {
   api.get('/auth/session', (_req, res) => {
     const { user, csrf } = res.locals.session
     res.json({ user, csrf })
+  })
+  api.get('/account/profile', async (_req, res) => {
+    const userId = res.locals.userId
+    const [user, storage] = await db.$transaction(
+      [
+        db.user.findUniqueOrThrow({
+          where: { id: userId },
+          select: { displayName: true, emailVerifiedAt: true, _count: { select: { workspaces: true } } },
+        }),
+        db.entry.aggregate({ where: { workspace: { ownerId: userId } }, _sum: { bytes: true } }),
+      ],
+      { isolationLevel: 'RepeatableRead' },
+    )
+    res.json({
+      displayName: user.displayName,
+      verified: Boolean(user.emailVerifiedAt),
+      projects: user._count.workspaces,
+      bytes: storage._sum.bytes ?? 0,
+    })
+  })
+  api.post('/account/profile', json({ limit: '2kb', inflate: false }), async (req, res) => {
+    const input = profileEdit.safeParse(req.body)
+    if (!input.success) return res.status(400).json({ error: 'invalid_profile' })
+    const { displayName, previous } = input.data
+    const result = await db.user.updateMany({
+      where: { id: res.locals.userId, displayName: previous },
+      data: { displayName },
+    })
+    if (!result.count) return res.status(409).json({ error: 'conflict' })
+    res.json({ displayName })
   })
   api.get('/auth/sessions', async (_req, res) => {
     const rows = await db.session.findMany({

@@ -87,3 +87,7 @@ Project operations lock the workspace row in a transaction and validate membersh
 Authenticated GET /api/v1/auth/sessions returns the current account's unexpired sessions. Each row contains an independent public UUID, device label, expiry and current flag. The device label is an approximate browser and platform derived at sign-in. Existing sessions receive a generic label during migration. The raw User-Agent is not stored.
 
 POST /api/v1/auth/sessions/revoke with the session's public id in JSON and the current CSRF header to sign out another browser. The current session requires the existing logout action. A missing, foreign or expired target returns 404. Revocation takes effect on subsequent authorized requests and live session checks. It cannot erase existing local copies.
+
+## Account profile
+
+GET /api/v1/account/profile returns displayName, verified, projects and bytes for the signed-in account. Storage is the sum of current text bytes in owned projects. The count and size use a consistent database snapshot. POST to the same route with the previous display name in previous, the proposed value in displayName and the current CSRF header. A concurrent name change returns 409. The endpoint rejects changes to email, roles or credentials.

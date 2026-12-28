@@ -233,6 +233,28 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
     const copy = (await send(id, { op: 'read', path: 'dup/app.ts' })).body.entry
     assert.notEqual(copy.id, original.id)
     assert.equal(copy.text, original.text)
+    const profile = '/api/v1/account/profile'
+    await request(app).get(profile).expect(401)
+    const details = (await client.get(profile).expect(200)).body
+    assert.equal(details.projects, 1)
+    assert.equal(details.bytes, 2 * Buffer.byteLength(write.text))
+    assert.equal(details.verified, true)
+    const previous = details.displayName
+    const edit = (body: object) =>
+      client
+        .post(profile)
+        .set('Origin', origin)
+        .set('X-CSRF-Token', signed.body.csrf)
+        .send({ previous, ...body })
+    await client.post(profile).set('Origin', origin).send({ previous, displayName: 'Bad' }).expect(403)
+    await edit({ displayName: '   ' }).expect(400)
+    await edit({ displayName: 'New name', email: 'other@example.test' }).expect(400)
+    await edit({ displayName: '  New name ' }).expect(200)
+    await edit({ displayName: 'Overwritten' }).expect(409)
+    assert.equal(
+      (await client.get('/api/v1/auth/session').expect(200)).body.user.displayName,
+      'New name',
+    )
     await send(id, { op: 'remove', path: 'dup' }).expect(200)
     assert.equal((await send(id, { op: 'list', path: '' })).body.entries.length, 1)
     await send(id, { op: 'rename', name: 'Docs' }).expect(200)
