@@ -1,3 +1,4 @@
+import { access } from './members.js'
 import { Router, json } from 'express'
 import { z } from 'zod'
 import type { Database } from './database.js'
@@ -52,11 +53,23 @@ export function workspaces(db: Database) {
   const api = Router()
   api.get('/', async (_req, res) => {
     const list = await db.workspace.findMany({
-      where: { ownerId: res.locals.userId },
-      select: { ...info, _count: { select: { entries: true } } },
+      where: {
+        OR: [{ ownerId: res.locals.userId }, { members: { some: { userId: res.locals.userId } } }],
+      },
+      select: {
+        ...info,
+        ownerId: true,
+        members: { where: { userId: res.locals.userId }, select: { role: true } },
+        _count: { select: { entries: true } },
+      },
       orderBy: { updatedAt: 'desc' },
     })
-    res.json(list)
+    res.json(
+      list.map(({ ownerId, members, ...item }) => ({
+        ...item,
+        role: ownerId === res.locals.userId ? 'owner' : members[0]?.role,
+      })),
+    )
   })
   api.post('/', json({ limit: '1kb' }), async (req, res) => {
     const body = z.strictObject({ name }).safeParse(req.body)
@@ -78,10 +91,10 @@ export function workspaces(db: Database) {
       workspaceId = req.params.id,
       ownerId: string = res.locals.userId
     const result = await db.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<
-        { name: string }[]
-      >`SELECT "name" FROM "Workspace" WHERE "id"=${workspaceId}::uuid AND "ownerId"=${ownerId}::uuid FOR UPDATE`
-      if (!rows.length) return fail(404)
+      const project = await access(tx, workspaceId, ownerId)
+      if (!project) return fail(404)
+      if (project.role !== 'owner' && ['delete', 'rename', 'snapshot'].includes(op.op)) return fail(404)
+      if (project.role === 'viewer' && !['read', 'list'].includes(op.op)) return fail(404)
       if (op.op === 'snapshot') {
         const entries = await tx.entry.findMany({
           where: { workspaceId },
@@ -91,7 +104,7 @@ export function workspaces(db: Database) {
         return ok({ entries })
       }
       if (op.op === 'delete') {
-        if (op.name !== rows[0].name) return fail(409)
+        if (op.name !== project.name) return fail(409)
         await tx.workspace.delete({ where: { id: workspaceId } })
         return ok({})
       }

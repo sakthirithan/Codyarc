@@ -240,6 +240,58 @@ test('registration against disposable PostgreSQL and a local SMTP receiver', asy
     await send(id, { op: 'delete', name: 'Docs' }).expect(200)
     await send(id, { op: 'list', path: '' }).expect(404)
   })
+  await t.test('invitation scope, role enforcement, revocation and single use', async () => {
+    const user = await db.user.findUniqueOrThrow({ where: { email } })
+    const guest = await db.user.create({
+      data: {
+        displayName: 'Guest',
+        email: randomUUID() + '@example.test',
+        passwordHash: user.passwordHash,
+        emailVerifiedAt: new Date(),
+      },
+    })
+    async function login(email: string) {
+      const client = request.agent(app)
+      const result = await client
+        .post('/api/v1/auth/login')
+        .set('Origin', origin)
+        .send({ email, password })
+        .expect(200)
+      return (path: string, data: object) =>
+        client
+          .post('/api/v1/' + path)
+          .set('Origin', origin)
+          .set('X-CSRF-Token', result.body.csrf)
+          .send(data)
+    }
+    try {
+      const owner = await login(email),
+        member = await login(guest.email)
+      const id = (await owner('workspaces', { name: 'Team' }).expect(201)).body.id
+      const share = 'sharing/' + id,
+        fs = 'workspaces/' + id
+      const code = (await owner(share, { op: 'invite', role: 'viewer', email: guest.email }).expect(200))
+        .body.code
+      await owner('sharing/respond', { code, accept: true }).expect(404)
+      await member('sharing/respond', { code, accept: true }).expect(200)
+      await member('sharing/respond', { code, accept: true }).expect(404)
+      await member(fs, { op: 'list', path: '' }).expect(200)
+      const create = { op: 'create', path: 'hello', dir: false }
+      await member(fs, create).expect(404)
+      await member(share, { op: 'invite', role: 'editor' }).expect(404)
+      await owner(share, { op: 'role', id: guest.id, role: 'editor' }).expect(200)
+      await member(fs, create).expect(200)
+      await member(fs, { op: 'delete', name: 'Team' }).expect(404)
+      await owner(share, { op: 'remove', id: guest.id }).expect(200)
+      await member(fs, { op: 'read', path: 'hello' }).expect(404)
+      const link = (await owner(share, { op: 'invite', role: 'editor' })).body.code
+      const pending = (await owner(share, { op: 'list' })).body.pending[0]
+      await owner(share, { op: 'revoke', id: pending.id }).expect(200)
+      await member('sharing/respond', { code: link, accept: true }).expect(404)
+    } finally {
+      await db.user.delete({ where: { id: guest.id } })
+    }
+  })
   await t.test('atomic rate limit is shared under contention', async () => {
     const key = randomUUID()
     const results = await Promise.all(Array.from({ length: 12 }, () => admit(db, 'test', key, 3)))

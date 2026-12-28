@@ -1,3 +1,4 @@
+import { sharing } from './members.js'
 import { workspaces } from './workspaces.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { Router, type Request } from 'express'
@@ -93,6 +94,7 @@ export function accounts(db: Database, origin: string) {
     })
     res.clearCookie(name, options).sendStatus(204)
   })
+  api.use('/sharing', sharing(db))
   api.use('/workspaces', workspaces(db))
   return api
 }

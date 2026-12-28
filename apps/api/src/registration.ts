@@ -79,5 +79,6 @@ export async function expire(db: Database) {
     db.registration.deleteMany({ where: { expiresAt } }),
     db.registrationLimit.deleteMany({ where: { expiresAt } }),
     db.session.deleteMany({ where: { expiresAt } }),
+    db.invitation.deleteMany({ where: { expiresAt } }),
   ])
 }
