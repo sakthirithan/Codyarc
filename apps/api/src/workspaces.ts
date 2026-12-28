@@ -48,7 +48,7 @@ function fail(status: number) {
 function ok(body: object) {
   return { status: 200, body }
 }
-const info = { id: true, name: true, updatedAt: true }
+const info = { live: true, id: true, name: true, updatedAt: true }
 export function workspaces(db: Database) {
   const api = Router()
   api.get('/', async (_req, res) => {
@@ -95,6 +95,7 @@ export function workspaces(db: Database) {
       if (!project) return fail(404)
       if (project.role !== 'owner' && ['delete', 'rename', 'snapshot'].includes(op.op)) return fail(404)
       if (project.role === 'viewer' && !['read', 'list'].includes(op.op)) return fail(404)
+      if (project.live && op.op === 'write') return fail(409)
       if (op.op === 'snapshot') {
         const entries = await tx.entry.findMany({
           where: { workspaceId },
@@ -128,7 +129,7 @@ export function workspaces(db: Database) {
           where: key,
           select: { id: true, text: true, revision: true, dir: true },
         })
-        return ok({ entry })
+        return ok({ entry, live: project.live, role: project.role })
       }
       const items = await tx.entry.findMany({
         where,
@@ -199,7 +200,10 @@ export function workspaces(db: Database) {
           }
         }
       }
-      await tx.workspace.update({ where: { id: workspaceId }, data: { updatedAt: new Date() } })
+      await tx.workspace.update({
+        where: { id: workspaceId },
+        data: { updatedAt: new Date(), treeRevision: { increment: 1 } },
+      })
       return response
     })
     res.status(result.status).json(result.body)

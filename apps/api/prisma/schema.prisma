@@ -46,6 +46,8 @@ model Session {
 
 
 model Workspace {
+  live Boolean @default(false)
+  treeRevision Int @default(0)
   id String @id @default(uuid()) @db.Uuid
   ownerId String @db.Uuid
   owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
@@ -57,6 +59,9 @@ model Workspace {
   @@unique([ownerId,name])
 }
 model Entry {
+  snapshot Bytes?
+  snapshotRevision Int @default(0)
+  edits Edit[]
   id String @id @default(uuid()) @db.Uuid
   workspaceId String @db.Uuid
   workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
@@ -88,4 +93,13 @@ model Invitation {
   expiresAt DateTime @db.Timestamptz(3)
   @@index([workspaceId])
   @@index([email])
+}
+
+
+model Edit {
+ entryId String @db.Uuid
+ entry Entry @relation(fields:[entryId],references:[id],onDelete:Cascade)
+ revision Int
+ data Bytes
+ @@id([entryId,revision])
 }

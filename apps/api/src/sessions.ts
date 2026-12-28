@@ -14,20 +14,21 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 const profile = { id: true, displayName: true, email: true }
 const age = 7 * 24 * 60 * 60 * 1000
 let fallback: Promise<string> | undefined
+export function sessionKey(cookie: string | undefined, origin: string) {
+  const name = origin.startsWith('https:') ? '__Host-codyarc' : 'codyarc'
+  const value = cookie
+    ?.split(';')
+    .map((v) => v.trim())
+    .find((v) => v.startsWith(name + '='))
+    ?.slice(name.length + 1)
+  return value && /^[\w-]{43}$/.test(value) ? digest(value) : undefined
+}
 export function accounts(db: Database, origin: string) {
   const api = Router()
   const secure = origin.startsWith('https:')
   const name = secure ? '__Host-codyarc' : 'codyarc'
   const options = { httpOnly: true, secure, sameSite: 'strict' as const, path: '/' }
-  const read = (req: Request) => {
-    const value = req
-      .get('cookie')
-      ?.split(';')
-      .map((v) => v.trim())
-      .find((v) => v.startsWith(name + '='))
-      ?.slice(name.length + 1)
-    return value && /^[\w-]{43}$/.test(value) ? digest(value) : undefined
-  }
+  const read = (req: Request) => sessionKey(req.get('cookie'), origin)
   api.use((req, res, next) => {
     if (req.method !== 'GET') {
       if (req.get('Origin') !== origin || req.get('Sec-Fetch-Site') === 'cross-site')

@@ -29,8 +29,8 @@ const respond = z
 
 export async function access(tx: Prisma.TransactionClient, w: string, u: string) {
   const [project] = await tx.$queryRaw<
-    { ownerId: string; name: string }[]
-  >`SELECT "name","ownerId" FROM "Workspace" WHERE "id"=${w}::uuid FOR UPDATE`
+    { ownerId: string; name: string; live: boolean; treeRevision: number }[]
+  >`SELECT "name","ownerId","live","treeRevision" FROM "Workspace" WHERE "id"=${w}::uuid FOR UPDATE`
   if (!project) return null
   const role =
     project.ownerId === u
@@ -116,6 +116,8 @@ export function sharing(db: Database) {
       if (action.op === 'invite') {
         if ((await tx.invitation.count({ where: { workspaceId, expiresAt: { gt: new Date() } } })) >= 50)
           return invalid
+        if (!project.live)
+          await tx.workspace.update({ where: { id: workspaceId }, data: { live: true } })
         const code = randomBytes(32).toString('base64url')
         await tx.invitation.create({
           data: {

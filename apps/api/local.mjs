@@ -1,3 +1,4 @@
+import { live } from './dist/src/live.js'
 // Development-only loopback host. Never serve the test inbox on a public interface.
 import express from 'express'
 import { SMTPServer } from 'smtp-server'
@@ -84,5 +85,6 @@ app.use(createApp(db, config.WEB_ORIGIN, mailer(config), log))
 await db.$connect()
 smtp.listen(11025, host)
 box.listen(18025, host)
-app.listen(4100, host, () => log.info('CodyArc running at http://127.0.0.1:4100'))
+const site = app.listen(4100, host, () => log.info('CodyArc running at http://127.0.0.1:4100'))
+live(site, db, config.WEB_ORIGIN)
 setInterval(() => expire(db).catch(() => log.warn('Cleanup failed')), 300000).unref()
