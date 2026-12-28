@@ -25,6 +25,7 @@ const operation = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('list'), path: z.union([path, z.literal('')]) }),
   z.strictObject({ op: z.literal('read'), path }),
   z.strictObject({ op: z.literal('snapshot') }),
+  z.strictObject({ op: z.literal('status') }),
   z.strictObject({ op: z.literal('create'), path, dir: z.boolean() }),
   z.strictObject({
     op: z.literal('write'),
@@ -33,8 +34,20 @@ const operation = z.discriminatedUnion('op', [
     revision: z.number().int().positive(),
     text: z.string().refine((s) => !s.includes('\0') && !/\p{Cs}/u.test(s)),
   }),
-  z.strictObject({ op: z.literal('remove'), path }),
-  z.strictObject({ op: z.literal('transfer'), path, to: path, move: z.boolean() }),
+  z.strictObject({
+    op: z.literal('remove'),
+    id: z.uuid().optional(),
+    tree: z.number().int().optional(),
+    path,
+  }),
+  z.strictObject({
+    op: z.literal('transfer'),
+    id: z.uuid().optional(),
+    tree: z.number().int().optional(),
+    path,
+    to: path,
+    move: z.boolean(),
+  }),
   z.strictObject({ op: z.literal('rename'), name }),
   z.strictObject({ op: z.literal('delete'), name }),
 ])
@@ -93,6 +106,13 @@ export function workspaces(db: Database) {
     const result = await db.$transaction(async (tx) => {
       const project = await access(tx, workspaceId, ownerId)
       if (!project) return fail(404)
+      if (op.op === 'status')
+        return ok({
+          tree: project.treeRevision,
+          role: project.role,
+          name: project.name,
+          live: project.live,
+        })
       if (project.role !== 'owner' && ['delete', 'rename', 'snapshot'].includes(op.op)) return fail(404)
       if (project.role === 'viewer' && !['read', 'list'].includes(op.op)) return fail(404)
       if (project.live && op.op === 'write') return fail(409)
@@ -141,9 +161,17 @@ export function workspaces(db: Database) {
         return ok({
           entries: items
             .filter((e) => parent(e.path) === op.path)
-            .map(({ path, dir }) => ({ path, dir })),
+            .map(({ id, path, dir }) =>
+              project.live ? { id, path, dir, tree: project.treeRevision } : { path, dir },
+            ),
         })
       }
+      if (
+        project.live &&
+        (op.op === 'remove' || op.op === 'transfer') &&
+        (op.id !== existing?.id || op.tree !== project.treeRevision)
+      )
+        return fail(409)
       const bytes = items.reduce((n, x) => n + x.bytes, 0)
       let response = ok({})
       if (op.op === 'write') {

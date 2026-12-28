@@ -68,7 +68,10 @@ export class Doc {
     const model = m.editor.createModel(
       this.baseline.value,
       language(this.path),
-      m.Uri.from({ scheme: 'file', path: '/' + prefix() + this.path }),
+      m.Uri.from({
+        scheme: 'file',
+        path: '/' + prefix() + (this.baseline.version ? this.baseline.version.id + '/' : '') + this.path,
+      }),
     )
     model.onDidChangeContent(() => this.changed())
     return model

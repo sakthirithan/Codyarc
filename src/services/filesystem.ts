@@ -1,4 +1,4 @@
-export type Entry = { path: string; dir: boolean }
+export type Entry = { id?: string; tree?: number; path: string; dir: boolean }
 export type Disk = {
   collaboration?: { project: string; user: string }
   version?: { id: string; revision: number }
@@ -18,7 +18,7 @@ export interface Provider {
   create(e: Entry): Promise<void>
   read(path: string, limit: number): Promise<Disk>
   write(path: string, value: string, expected?: Disk): Promise<void | Disk['version']>
-  remove(path: string): Promise<void>
+  remove(path: string, expected?: Entry): Promise<void>
   transfer(e: Entry, to: string, move: boolean, progress: (msg: string) => void): Promise<void>
 }
 export const base = (p: string) => p.split('/').pop()!

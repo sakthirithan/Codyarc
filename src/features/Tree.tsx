@@ -239,7 +239,7 @@ export function Tree() {
           {[FilePlus, FolderPlus, RefreshCw, ListCollapse].map((Icon, i) => {
             const n = [...creation, 'Collapse All'][i]
             return (
-              <button key={n} title={n} aria-label={n} disabled={!fs} onClick={() => execute(n)}>
+              <button key={n} title={n} aria-label={n} disabled={!enabled(n)} onClick={() => execute(n)}>
                 <Icon size={15} />
               </button>
             )

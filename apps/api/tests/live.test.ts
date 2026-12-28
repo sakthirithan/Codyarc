@@ -138,6 +138,43 @@ test(
     await expect(lines(r)).toContainText('E', { timeout: 12000 })
     const saved = (await a.db.entry.findUniqueOrThrow({ where: { id: file } })).text
     for (const page of [p, q, r, v]) await expect(lines(page)).toHaveText(saved)
+    const observer = await browser.newPage()
+    const login = await observer.request.post(a.origin + '/api/v1/auth/login', {
+      headers: { origin: a.origin },
+      data: { email: users[3].email, password },
+    })
+    assert.equal(login.status(), 200)
+    await observer.goto(a.origin)
+    await observer.getByTitle('Account', { exact: true }).click()
+    await observer.getByRole('button', { name: 'Open Team' }).click()
+    await observer.getByRole('treeitem', { name: 'hello.txt' }).waitFor()
+    const mutate = (data: object) =>
+      p.request.post(a.origin + '/api/v1/workspaces/' + workspace.id, {
+        headers: { origin: a.origin, 'X-CSRF-Token': sessions[0].csrf },
+        data,
+      })
+    assert.equal((await mutate({ op: 'create', path: 'src', dir: true })).status(), 200)
+    const list = async () =>
+      (await (await mutate({ op: 'list', path: '' })).json()).entries as {
+        path: string
+        id: string
+        tree: number
+      }[]
+    const src = (await list()).find((item) => item.path === 'src')!
+    await expect(observer.getByRole('treeitem', { name: 'src' })).toBeVisible({ timeout: 8000 })
+    assert.equal(
+      (await mutate({ op: 'transfer', ...src, dir: undefined, to: 'lib', move: true })).status(),
+      200,
+    )
+    await expect(observer.getByRole('treeitem', { name: 'lib' })).toBeVisible({ timeout: 8000 })
+    assert.equal((await mutate({ op: 'remove', path: 'lib', tree: src.tree, id: src.id })).status(), 409)
+    const lib = (await list()).find((item) => item.path === 'lib')!
+    assert.equal(
+      (await mutate({ op: 'remove', path: lib.path, tree: lib.tree, id: lib.id })).status(),
+      200,
+    )
+    await expect(observer.getByRole('treeitem', { name: 'lib' })).toHaveCount(0, { timeout: 8000 })
+    await observer.close()
     const cookies = await v.context().cookies()
     const socket = new WebSocket(a.origin.replace('http', 'ws') + '/api/v1/live', {
       origin: a.origin,
