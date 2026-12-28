@@ -246,6 +246,11 @@ export function Overlays({ bright }: { bright: boolean }) {
             />
           )}
           <div className="flex flex-wrap gap-2 mt-4 justify-end">
+            {d.download && (
+              <button className="secondary" onClick={d.download}>
+                Download Recovery Copy
+              </button>
+            )}
             {d.actions.map((a, i) => (
               <button
                 key={a}

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { recoveryFile, download } from './recovery'
 import { m } from './monaco'
 import { ask, db, notify, put, read, reason, report, settings, tabs, workspace } from '../stores'
 import type { Disk } from './filesystem'
@@ -149,6 +150,16 @@ export function activate(d: Doc, line?: number) {
     else pendingLine = line
   }
 }
+function exportText(path: string, value: string, bom: boolean) {
+  try {
+    download(recoveryFile(path, value, bom))
+  } catch (error) {
+    report(error)
+  }
+}
+export function downloadRecovery(d: Doc) {
+  exportText(d.path, d.model.getValue(), d.bom)
+}
 export async function openFile(path: string, line?: number) {
   let d = docs().find((x) => x.path === path)
   if (d) {
@@ -172,9 +183,20 @@ export async function openFile(path: string, line?: number) {
         'Recover local draft?',
         path + ' · ' + new Date(draft.date).toLocaleString(),
         ['Recover', 'Compare', 'Discard', 'Cancel'],
-        action === 'Compare' ? [current?.value ?? '', draft.value] : undefined,
+        {
+          diff: action === 'Compare' ? [current?.value ?? '', draft.value] : undefined,
+          download: () => exportText(path, draft.value, draft.base.bom),
+        },
       )
-    } while (action === 'Compare')
+      if (action === 'Discard') {
+        const confirmed = await ask(
+          'Discard local draft?',
+          path + ' · This permanently removes your local edits. The disk file will stay unchanged.',
+          ['Cancel', 'Discard'],
+        )
+        if (confirmed !== 'Discard') action = 'Back'
+      }
+    } while (action === 'Compare' || action === 'Back')
     if (action === 'Cancel') return
     recover = action === 'Recover'
   }
@@ -206,10 +228,12 @@ async function reconcile(d: Doc, writing: boolean) {
     update()
     await d.persist()
     if (
-      (await ask('File missing', d.path + ' was removed externally. Recreate from editor?', [
-        'Recreate',
-        'Cancel',
-      ])) !== 'Recreate'
+      (await ask(
+        'File missing',
+        d.path + ' was removed externally. Recreate from editor?',
+        ['Recreate', 'Cancel'],
+        { download: () => downloadRecovery(d) },
+      )) !== 'Recreate'
     )
       return false
     await fs.create({ path: d.path, dir: false })
@@ -233,7 +257,10 @@ async function reconcile(d: Doc, writing: boolean) {
       'File changed on disk',
       d.path + ' · Disk on left, editor on right. Reload discards your edits.',
       ['Compare Changes', 'Reload from Disk', 'Overwrite', 'Cancel'],
-      choice === 'Compare Changes' ? [current.value, d.model.getValue()] : undefined,
+      {
+        diff: choice === 'Compare Changes' ? [current.value, d.model.getValue()] : undefined,
+        download: () => downloadRecovery(d),
+      },
     )
   } while (choice === 'Compare Changes')
   if (choice === 'Reload from Disk') {
