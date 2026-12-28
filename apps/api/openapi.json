@@ -1,0 +1,238 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "CodyArc email registration", "version": "0.2.0-dev" },
+  "servers": [{ "url": "/api/v1" }],
+  "security": [],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "summary": "Process liveness",
+        "description": "Public, idempotent, no pagination or application rate limit. Returns no service details.",
+        "responses": {
+          "200": {
+            "description": "Process liveness",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "const": "live" } }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Database readiness",
+        "description": "Public, idempotent, no pagination or application rate limit. Returns no service details.",
+        "responses": {
+          "200": {
+            "description": "Database readiness",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "const": "ready" } }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/auth/registration": {
+      "post": {
+        "summary": "Request or resend a registration code",
+        "description": "Public same-origin JSON only. Limit of 30 attempts per IP per 15 minutes. No pagination, cookies or session response. Do not log body. Non-idempotent. Up to three messages per address per 15 minutes. Accepted requests may be silently throttled by address.",
+        "responses": {
+          "202": {
+            "description": "Request or resend a registration code",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "const": "requested" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or unavailable registration",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "403": {
+            "description": "Origin denied",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "Payload exceeds 4 KiB",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "415": {
+            "description": "Unsupported content",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "IP limit exceeded",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "format": "uri" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "additionalProperties": false,
+                "properties": { "email": { "type": "string", "format": "email", "maxLength": 254 } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/registration/confirm": {
+      "post": {
+        "summary": "Create a verified account once",
+        "description": "Public same-origin JSON only. Limit of 30 attempts per IP per 15 minutes. No pagination, cookies or session response. Do not log body. Not retriable with the same consumed code. Concurrent attempts can create at most one account. Password requires 15 trimmed code points and at least five distinct characters.",
+        "responses": {
+          "201": {
+            "description": "Create a verified account once",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": { "status": { "const": "registered" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or unavailable registration",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "403": {
+            "description": "Origin denied",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "Payload exceeds 4 KiB",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "415": {
+            "description": "Unsupported content",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "IP limit exceeded",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "headers": { "X-Request-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "format": "uri" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "displayName", "code"],
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string", "format": "email", "maxLength": 254 },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 15,
+                    "maxLength": 128,
+                    "writeOnly": true
+                  },
+                  "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "code": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "writeOnly": true }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "origin_denied",
+              "json_required",
+              "rate_limited",
+              "invalid_email",
+              "invalid_registration",
+              "invalid_body",
+              "temporarily_unavailable",
+              "not_found"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
