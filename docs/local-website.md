@@ -1,5 +1,15 @@
 # CodyArc on Windows x64
 
+## Daily development
+
+With Node.js 24 and npm, run `npm ci` once at the repository root. Then run `npm run dev` and open the Vite address, usually [localhost:5173](http://localhost:5173/). The first launch may take a minute while it provisions the local database and builds the website. If the CodyArc API is already running, the launcher reuses it. Vite forwards local account requests, live document connections and the test inbox. **Create account** and **Sign in** appear in the header. After signing in, choose **Projects** to create or join a shared project.
+
+Use the same address in both browser profiles when testing invitations. Browser sessions and local folder permissions can differ between localhost and 127.0.0.1. Ctrl+C in the Vite terminal stops the frontend. The background API, inbox and database remain available for the next launch. See the shutdown instructions below. After backend changes, stop the background website and rerun `npm run dev`. Launch logs are in `%LOCALAPPDATA%\CodyArc\development\website.log` and `website-error.log`.
+
+Use `npm run dev:guest` for a local-folder editor without provisioning server services. The Windows automatic launcher is disabled when VITE_EMAIL_REGISTRATION is set explicitly. For an independently hosted API, follow [API setup](../apps/api/README.md). Other platforms default to the guest editor.
+
+## Standalone website
+
 Use PowerShell 7.4 or newer, Node.js 24 and npm. Run `pwsh -File scripts/start-local.ps1` from the repository. On first start this installs PostgreSQL 17 in the current Windows user's LocalAppData/CodyArc/development directory, creates a local database, applies migrations and builds both applications. Use Ctrl+C in that terminal to stop the website. The database keeps running between launches. To stop that instance after exiting the site, run the following.
 
 ```powershell

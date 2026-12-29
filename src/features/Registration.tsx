@@ -169,7 +169,7 @@ export function Registration({ recovery }: { recovery?: RefObject<HTMLDialogElem
                       Local development only. No email is sent externally.{' '}
                       <a
                         className="underline"
-                        href="http://127.0.0.1:18025/"
+                        href={import.meta.env.DEV ? '/__codyarc/inbox' : 'http://127.0.0.1:18025/'}
                         target="_blank"
                         rel="noreferrer"
                       >

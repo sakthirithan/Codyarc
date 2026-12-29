@@ -8,7 +8,7 @@ S6 Mini-Project · Project 1433
 
 Code. Connect. Create.
 
-Run `pwsh -File scripts/start-local.ps1` on Windows x64 with PowerShell 7.4+ and Node 24. Open [CodyArc](http://127.0.0.1:4100). The [website guide](docs/local-website.md) covers the test inbox, PostgreSQL, project management, limitations and shutdown. This development environment is intended for a trusted local machine. Use test credentials only.
+On Windows x64 with Node 24, run `npm ci` once and `npm run dev` to start the editor, API, PostgreSQL and development inbox. Open [CodyArc](http://localhost:5173/) or use the address Vite prints. Choose **Create account** and use **Open test inbox** to get the verification code. Use test credentials only. See the [website guide](docs/local-website.md) for data storage, shutdown and the standalone server.
 
 Use **Open Folder** for guest editing or create an account for private projects. The two storage modes are independent. Private projects use version checks. To edit together, select the people icon in **Projects** and invite a teammate. Read the [collaboration guide](docs/engineering/collaboration.md) for roles, offline edits, server synchronization and deployment limits. Isolated execution remains future work. See [implementation status](docs/engineering/progress.md).
 
@@ -25,7 +25,7 @@ Use Node.js 24 LTS with npm and desktop Chrome or Edge. Run these from the proje
 
 ```sh
 npm ci
-npm run dev
+npm run dev:guest
 ```
 
 Open the localhost address printed by Vite. Select **Open Folder** and grant read/write access to a disposable project first. Auto Save starts enabled after 1 second of inactivity. Deletion is permanent. Close Folder preserves the list of open files for the next explicit reopen.

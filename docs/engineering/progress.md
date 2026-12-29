@@ -66,6 +66,14 @@ See [collaboration](collaboration.md) for storage, recovery, authorization and c
 
 Profile.tsx, Account.tsx and registration.css expose display-name changes, initials, verification status and storage under Projects. GET and POST /account/profile in sessions.ts reuse the existing User, Workspace and Entry records. Reads aggregate current owned text in a single snapshot. Edits check the previous name. Database tests cover byte accounting, authorization, invalid fields and competing name changes. Browser coverage exercises the profile and returns to Projects.
 
+## Windows development startup
+
+The Windows npm dev command now reuses or starts the local API through scripts/ensure-local.mjs and scripts/start-local.ps1. The launcher checks PostgreSQL process status after a reboot. vite.config.ts and build/local-api.ts forward same-origin HTTP, WebSocket and test inbox requests on loopback. Registration.tsx uses the local proxy link during development. No database or production configuration changes are needed.
+
+Tested startup after an interrupted PostgreSQL session. Two Chrome profiles at localhost:5173 registered with disposable inbox codes, signed in, shared a project, and verified presence and text propagation. The temporary accounts were removed. tests/local-api.test.ts covers the origin and loopback restrictions. The automatic development setup targets Windows x64. Use dev:guest for the standalone editor.
+
+The first offline browser run caught an inherited development environment in the static build. The launcher now sets production mode only for the browser build and restores development mode before starting the API. All 16 browser regressions passed after the rebuild. The combined checks also passed 58 unit cases, 15 API and browser test results, lint, type checking and both dependency audits.
+
 ## Next work
 
 Continue with signed-in password changes, account export and deletion, OAuth and project import. Extend offline synchronization to structural operations with a recovery UI. Test production capacity, isolation, backups and failure recovery. Isolated execution, GitHub project synchronization and subsequent product milestones remain open. See the [delivery sequence](implementation-plan.md).

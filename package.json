@@ -3,7 +3,9 @@
   "version": "0.1.1",
   "description": "CodyArc local code editor for the browser",
   "scripts": {
+    "predev": "node scripts/ensure-local.mjs",
     "dev": "vite",
+    "dev:guest": "vite --mode guest",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
